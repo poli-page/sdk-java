@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-01
+
 ### Added
 
 - `PoliPageErrorCode.API_KEY_EXPIRED` (HTTP 401, the key's expiry has passed)
