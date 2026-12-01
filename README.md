@@ -242,7 +242,7 @@ try {
 Exception hierarchy:
 
 - `PoliPageException extends RuntimeException` — base type, thrown on any API failure.
-- `PoliPageAuthException` — 401 / 403 (e.g. `INVALID_API_KEY`, `ENVIRONMENT_PROTECTED`, `ORGANIZATION_PAYMENT_GRACE`).
+- `PoliPageAuthException` — 401 / 403 (e.g. `INVALID_API_KEY`, `API_KEY_EXPIRED`, `PROJECT_OUT_OF_SCOPE`, `ENVIRONMENT_PROTECTED`, `ORGANIZATION_PAYMENT_GRACE`). `API_KEY_EXPIRED` (401): the key's expiry has passed, so create a new key in the dashboard and update `POLI_PAGE_API_KEY`. `PROJECT_OUT_OF_SCOPE` (403): the key is restricted to other projects than the one rendered, so use a key that includes the project. Neither is retried.
 - `PoliPageNotFoundException` — 404 (`PROJECT_NOT_FOUND`, `PROJECT_NOT_IN_ENVIRONMENT`, `TEMPLATE_NOT_FOUND`, `DOCUMENT_NOT_FOUND`).
 - `PoliPageGoneException` — 410 (`DOCUMENT_GONE`: the document was deleted).
 - `PoliPageValidationException` — 400 / 422. Bad input payload.

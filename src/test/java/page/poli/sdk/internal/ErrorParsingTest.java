@@ -85,6 +85,29 @@ class ErrorParsingTest {
     }
 
     @Test
+    void status_401_api_key_expired_maps_to_auth_exception_and_is_not_retried() {
+      PoliPageException ex =
+          ErrorParsing.toException(401, json("API_KEY_EXPIRED", "expired"), null, null, MAPPER);
+      assertThat(ex).isInstanceOf(PoliPageAuthException.class);
+      assertThat(ex.code()).isEqualTo(PoliPageErrorCode.API_KEY_EXPIRED);
+      assertThat(ex.statusCode()).isEqualTo(401);
+      assertThat(ex.isAuthError()).isTrue();
+      assertThat(ex.isRetryable()).isFalse();
+    }
+
+    @Test
+    void status_403_project_out_of_scope_maps_to_auth_exception_and_is_not_retried() {
+      PoliPageException ex =
+          ErrorParsing.toException(
+              403, json("PROJECT_OUT_OF_SCOPE", "other projects"), null, null, MAPPER);
+      assertThat(ex).isInstanceOf(PoliPageAuthException.class);
+      assertThat(ex.code()).isEqualTo(PoliPageErrorCode.PROJECT_OUT_OF_SCOPE);
+      assertThat(ex.statusCode()).isEqualTo(403);
+      assertThat(ex.isAuthError()).isTrue();
+      assertThat(ex.isRetryable()).isFalse();
+    }
+
+    @Test
     void status_402_maps_to_base_exception() {
       PoliPageException ex =
           ErrorParsing.toException(402, json("SOMETHING", "pay up"), null, null, MAPPER);
