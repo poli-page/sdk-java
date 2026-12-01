@@ -32,14 +32,30 @@ public final class PoliPageErrorCode {
   /** HTTP 401. The request has no {@code Authorization: Bearer pp_…} API key. */
   public static final String MISSING_API_KEY = "MISSING_API_KEY";
 
-  /** HTTP 401. The API key is unknown, revoked, or bound to a deleted environment. */
+  /**
+   * HTTP 401. The API key is unknown or revoked, or bound to a deleted environment or to a disabled
+   * or deleted service account.
+   */
   public static final String INVALID_API_KEY = "INVALID_API_KEY";
+
+  /**
+   * HTTP 401. The API key's expiry has passed. Create a new key in the dashboard and update {@code
+   * POLI_PAGE_API_KEY}. Never retried.
+   */
+  public static final String API_KEY_EXPIRED = "API_KEY_EXPIRED";
 
   /**
    * HTTP 403. The API key's organization or environment does not match the resource: a document of
    * another organization, or of another environment than the key's.
    */
   public static final String FORBIDDEN = "FORBIDDEN";
+
+  /**
+   * HTTP 403. The API key is restricted to other projects than the one rendered. Use a key that
+   * includes the project. Distinct from the playground's {@code 400 PROJECT_NOT_ALLOWED}. Never
+   * retried.
+   */
+  public static final String PROJECT_OUT_OF_SCOPE = "PROJECT_OUT_OF_SCOPE";
 
   /**
    * HTTP 403. The environment is protected: only an {@code owner} or {@code admin} caller may

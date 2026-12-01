@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `PoliPageErrorCode.API_KEY_EXPIRED` (HTTP 401, the key's expiry has passed)
+  and `PoliPageErrorCode.PROJECT_OUT_OF_SCOPE` (HTTP 403, the key is
+  restricted to other projects than the one rendered), raised as
+  `PoliPageAuthException`. Neither is retried.
+
+### Changed
+
+- CI, the integration tests and the Release workflow run the API contract
+  v0.17.0.
+
 ## [0.15.0] - 2026-11-17
 
 Conformance with the Poli Page API contract v0.15.0

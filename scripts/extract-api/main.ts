@@ -56,7 +56,7 @@ interface Method {
 // Auth codes of every API call. The builder only rejects a blank key, so a key
 // without the `pp_` prefix reaches the API and gets MISSING_API_KEY; a purged
 // organization refuses every request.
-const AUTH_ERRORS = ['MISSING_API_KEY', 'INVALID_API_KEY', 'ORGANIZATION_PURGED'];
+const AUTH_ERRORS = ['MISSING_API_KEY', 'INVALID_API_KEY', 'API_KEY_EXPIRED', 'ORGANIZATION_PURGED'];
 // Org-state gates the API applies to every call that is not a GET.
 const WRITE_GATE_ERRORS = ['ORGANIZATION_PAYMENT_GRACE', 'ORGANIZATION_CANCELLED', 'ORGANIZATION_MIGRATING'];
 // Server and transport codes of every API call. `unknown_error` is an error
@@ -190,7 +190,9 @@ const SDK_INTERNAL_ERRORS = [
 
 const API_ERRORS = [
   { code: 'MISSING_API_KEY', when: 'No Bearer pp_* API key in the request, which includes a key without the pp_ prefix. HTTP 401.' },
-  { code: 'INVALID_API_KEY', when: 'The API key is malformed or revoked. HTTP 401.' },
+  { code: 'INVALID_API_KEY', when: 'The API key is malformed or revoked, its environment was deleted, or its service account is disabled or deleted. HTTP 401.' },
+  { code: 'API_KEY_EXPIRED', when: 'The API key\'s expiry has passed. HTTP 401.' },
+  { code: 'PROJECT_OUT_OF_SCOPE', when: 'The API key is restricted to other projects than the one rendered. HTTP 403.' },
   { code: 'FORBIDDEN', when: 'The key does not have access to the requested resource. HTTP 403.' },
   { code: 'ENVIRONMENT_PROTECTED', when: 'The target environment is protected. HTTP 403.' },
   { code: 'THUMBNAILS_NOT_AVAILABLE', when: 'Thumbnails are not available for this organization. HTTP 403.' },

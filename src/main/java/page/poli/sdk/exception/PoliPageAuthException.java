@@ -4,10 +4,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Authentication / authorization failure. Covers HTTP {@code 401} ({@code MISSING_API_KEY}, {@code
- * INVALID_API_KEY}) and HTTP {@code 403} ({@code FORBIDDEN}, {@code ENVIRONMENT_PROTECTED}, {@code
- * THUMBNAILS_NOT_AVAILABLE}, and the read-only organization states {@code
- * ORGANIZATION_PAYMENT_GRACE} and {@code ORGANIZATION_CANCELLED}). A purged organization is HTTP
- * {@code 410}, raised as {@link PoliPageGoneException}.
+ * INVALID_API_KEY}, {@code API_KEY_EXPIRED}) and HTTP {@code 403} ({@code FORBIDDEN}, {@code
+ * PROJECT_OUT_OF_SCOPE}, {@code ENVIRONMENT_PROTECTED}, {@code THUMBNAILS_NOT_AVAILABLE}, and the
+ * read-only organization states {@code ORGANIZATION_PAYMENT_GRACE} and {@code
+ * ORGANIZATION_CANCELLED}). A purged organization is HTTP {@code 410}, raised as {@link
+ * PoliPageGoneException}.
  */
 public final class PoliPageAuthException extends PoliPageException {
 
