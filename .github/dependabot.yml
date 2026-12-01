@@ -30,6 +30,20 @@ updates:
         update-types:
           - minor
           - patch
+      # Every other minor and patch bump, in one PR. Last on purpose: Dependabot
+      # puts a dependency in the first group it matches.
+      maven-minor-and-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    # Dependabot proposes a release only once it is 3 days old: a hijacked
+    # package is usually caught and pulled within that window. Security
+    # updates are exempt and still arrive at once.
+    cooldown:
+      default-days: 3
 
   - package-ecosystem: github-actions
     directory: /
