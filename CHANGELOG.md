@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   access needs the Pro plan or above), raised as `PoliPageAuthException`.
   Neither is retried.
 
+### Changed
+
+- CI, the integration tests and the Release workflow run the API contract
+  v0.18.0.
+
 ## [0.17.0] - 2026-12-01
 
 ### Added
