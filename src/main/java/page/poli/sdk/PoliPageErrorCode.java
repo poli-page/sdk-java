@@ -58,6 +58,16 @@ public final class PoliPageErrorCode {
   public static final String PROJECT_OUT_OF_SCOPE = "PROJECT_OUT_OF_SCOPE";
 
   /**
+   * HTTP 403. The caller's role on a restricted project is below what the call needs; the response
+   * body names {@code requiredRole}. Ask a maintainer of the project, or an owner or admin, for the
+   * role. Never retried.
+   */
+  public static final String PROJECT_ROLE_REQUIRED = "PROJECT_ROLE_REQUIRED";
+
+  /** HTTP 403. Project-level access needs the Pro plan or above. Never retried. */
+  public static final String PROJECT_ACCESS_REQUIRES_PRO = "PROJECT_ACCESS_REQUIRES_PRO";
+
+  /**
    * HTTP 403. The environment is protected: only an {@code owner} or {@code admin} caller may
    * publish into it or delete its documents.
    */

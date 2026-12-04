@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `PoliPageErrorCode.PROJECT_ROLE_REQUIRED` (HTTP 403, your role on this
+  restricted project is too low; the body names `requiredRole`) and
+  `PoliPageErrorCode.PROJECT_ACCESS_REQUIRES_PRO` (HTTP 403, project-level
+  access needs the Pro plan or above), raised as `PoliPageAuthException`.
+  Neither is retried.
+
 ## [0.17.0] - 2026-12-01
 
 ### Added

@@ -49,7 +49,10 @@ class PoliPageErrorCodeTest {
           "TEMPLATE_UNSAFE",
           // Added by the API keys redesign (contract v0.17.0).
           "API_KEY_EXPIRED",
-          "PROJECT_OUT_OF_SCOPE");
+          "PROJECT_OUT_OF_SCOPE",
+          // Added by project-level access.
+          "PROJECT_ROLE_REQUIRED",
+          "PROJECT_ACCESS_REQUIRES_PRO");
 
   private static final List<String> SDK_CODES =
       List.of(
@@ -76,8 +79,8 @@ class PoliPageErrorCodeTest {
   }
 
   @Test
-  void known_codes_are_exactly_the_34_api_codes_plus_the_sdk_codes() throws Exception {
-    assertThat(API_CODES).hasSize(34).doesNotHaveDuplicates();
+  void known_codes_are_exactly_the_36_api_codes_plus_the_sdk_codes() throws Exception {
+    assertThat(API_CODES).hasSize(36).doesNotHaveDuplicates();
 
     List<String> expected = new ArrayList<>(API_CODES);
     expected.addAll(SDK_CODES);

@@ -193,6 +193,8 @@ const API_ERRORS = [
   { code: 'INVALID_API_KEY', when: 'The API key is malformed or revoked, its environment was deleted, or its service account is disabled or deleted. HTTP 401.' },
   { code: 'API_KEY_EXPIRED', when: 'The API key\'s expiry has passed. HTTP 401.' },
   { code: 'PROJECT_OUT_OF_SCOPE', when: 'The API key is restricted to other projects than the one rendered. HTTP 403.' },
+  { code: 'PROJECT_ROLE_REQUIRED', when: 'Your role on this restricted project is too low for the call; the body names requiredRole. HTTP 403.' },
+  { code: 'PROJECT_ACCESS_REQUIRES_PRO', when: 'Project-level access needs the Pro plan or above. HTTP 403.' },
   { code: 'FORBIDDEN', when: 'The key does not have access to the requested resource. HTTP 403.' },
   { code: 'ENVIRONMENT_PROTECTED', when: 'The target environment is protected. HTTP 403.' },
   { code: 'THUMBNAILS_NOT_AVAILABLE', when: 'Thumbnails are not available for this organization. HTTP 403.' },
