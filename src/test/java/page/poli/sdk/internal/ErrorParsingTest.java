@@ -108,6 +108,30 @@ class ErrorParsingTest {
     }
 
     @Test
+    void status_403_project_role_required_maps_to_auth_exception_and_is_not_retried() {
+      PoliPageException ex =
+          ErrorParsing.toException(
+              403, json("PROJECT_ROLE_REQUIRED", "role too low"), null, null, MAPPER);
+      assertThat(ex).isInstanceOf(PoliPageAuthException.class);
+      assertThat(ex.code()).isEqualTo(PoliPageErrorCode.PROJECT_ROLE_REQUIRED);
+      assertThat(ex.statusCode()).isEqualTo(403);
+      assertThat(ex.isAuthError()).isTrue();
+      assertThat(ex.isRetryable()).isFalse();
+    }
+
+    @Test
+    void status_403_project_access_requires_pro_maps_to_auth_exception_and_is_not_retried() {
+      PoliPageException ex =
+          ErrorParsing.toException(
+              403, json("PROJECT_ACCESS_REQUIRES_PRO", "needs pro"), null, null, MAPPER);
+      assertThat(ex).isInstanceOf(PoliPageAuthException.class);
+      assertThat(ex.code()).isEqualTo(PoliPageErrorCode.PROJECT_ACCESS_REQUIRES_PRO);
+      assertThat(ex.statusCode()).isEqualTo(403);
+      assertThat(ex.isAuthError()).isTrue();
+      assertThat(ex.isRetryable()).isFalse();
+    }
+
+    @Test
     void status_402_maps_to_base_exception() {
       PoliPageException ex =
           ErrorParsing.toException(402, json("SOMETHING", "pay up"), null, null, MAPPER);

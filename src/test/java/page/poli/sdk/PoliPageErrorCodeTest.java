@@ -49,7 +49,10 @@ class PoliPageErrorCodeTest {
           "TEMPLATE_UNSAFE",
           // Added by the API keys redesign (contract v0.17.0).
           "API_KEY_EXPIRED",
-          "PROJECT_OUT_OF_SCOPE");
+          "PROJECT_OUT_OF_SCOPE",
+          // Added by project-level access.
+          "PROJECT_ROLE_REQUIRED",
+          "PROJECT_ACCESS_REQUIRES_PRO");
 
   private static final List<String> SDK_CODES =
       List.of(
