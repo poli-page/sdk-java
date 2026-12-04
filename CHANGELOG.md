@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-04
+
 ### Added
 
 - `PoliPageErrorCode.PROJECT_ROLE_REQUIRED` (HTTP 403, your role on this
