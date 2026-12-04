@@ -79,8 +79,8 @@ class PoliPageErrorCodeTest {
   }
 
   @Test
-  void known_codes_are_exactly_the_34_api_codes_plus_the_sdk_codes() throws Exception {
-    assertThat(API_CODES).hasSize(34).doesNotHaveDuplicates();
+  void known_codes_are_exactly_the_36_api_codes_plus_the_sdk_codes() throws Exception {
+    assertThat(API_CODES).hasSize(36).doesNotHaveDuplicates();
 
     List<String> expected = new ArrayList<>(API_CODES);
     expected.addAll(SDK_CODES);
