@@ -46,6 +46,7 @@ class DocumentsAsyncDownloadPdfTest {
         null,
         1,
         1L,
+        null,
         "2026-01-01T00:00:00Z",
         Map.of(),
         url,

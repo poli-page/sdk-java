@@ -10,6 +10,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import page.poli.sdk.input.RenderInput;
 import page.poli.sdk.model.DocumentDescriptor;
 import page.poli.sdk.model.DocumentPreviewResult;
+import page.poli.sdk.model.DocumentProofResult;
+import page.poli.sdk.model.VerifyResult;
 
 /**
  * End-to-end smoke against the deployed Poli Page API. Enabled only when {@code POLI_PAGE_API_KEY}
@@ -67,5 +69,29 @@ class EndToEndTest {
     assertThat(doc.environment()).isNotBlank();
     DocumentPreviewResult preview = client.documents().preview(doc.documentId());
     assertThat(preview.html()).contains("<");
+  }
+
+  @Test
+  void proof_matches_the_descriptor_and_has_a_three_part_jws() {
+    PoliPageClient client = newClient();
+    DocumentDescriptor doc = client.render().document(welcomeInput());
+
+    DocumentProofResult result = client.documents().proof(doc.documentId());
+
+    assertThat(result.proof().hashes().pdfSha256()).isEqualTo(doc.sha256());
+    assertThat(result.jws().split("\\.", -1)).hasSize(3);
+  }
+
+  @Test
+  void verify_finds_the_rendered_pdf_and_not_a_zero_hash() {
+    PoliPageClient client = newClient();
+    DocumentDescriptor doc = client.render().document(welcomeInput());
+    byte[] pdf = client.documents().downloadPdf(doc);
+
+    VerifyResult found = client.documents().verifyBytes(pdf);
+    VerifyResult none = client.documents().verify("0".repeat(64));
+
+    assertThat(found.matches()).extracting("documentId").contains(doc.documentId());
+    assertThat(none.matches()).isEmpty();
   }
 }

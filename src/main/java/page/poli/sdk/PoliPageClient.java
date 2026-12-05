@@ -340,6 +340,15 @@ public final class PoliPageClient {
   }
 
   /**
+   * The {@code io_error} of a failed read of a local file ({@code verifyFile}): {@code Failed to
+   * read file: <reason>}, the reason built as for a write. The JDK exception is the cause.
+   */
+  static PoliPageException readError(Path source, IOException e) {
+    return new PoliPageException(
+        PoliPageErrorCode.IO_ERROR, 0, "Failed to read file: " + reason(source, e), null, e);
+  }
+
+  /**
    * The reason of an {@code io_error}: {@code <target>: <cause>}. For a {@link FileSystemException}
    * the cause is its OS reason, restored where the JDK's subclasses leave it out; for any other
    * {@link IOException} its message, or its class name when it has none. Package-private for tests.

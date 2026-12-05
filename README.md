@@ -147,6 +147,23 @@ client.documents().delete(doc.documentId());
 
 The presigned URL has a ~15-minute TTL. If `downloadPdf(...)` throws `PoliPageDownloadException`, call `documents().get(id)` to refresh and retry.
 
+## Document integrity
+
+Every stored document carries the SHA-256 of its PDF (`DocumentDescriptor.sha256()`, `null` for a document that predates the proof or from an API older than 0.19). Two things build on it.
+
+```java
+// The proof of a document's generation: the recorded hashes, signed by Poli Page.
+DocumentProofResult result = client.documents().proof(doc.documentId());
+result.proof().hashes().pdfSha256();   // equals doc.sha256()
+result.jws();                           // the same payload as a compact JWS (ES256)
+
+// Is this PDF one Poli Page rendered for you? Hash it locally, then ask.
+VerifyResult found = client.documents().verifyFile(Path.of("invoice.pdf"));
+found.matches();                        // empty when there is no match
+```
+
+`proof` also answers for a deleted or expired document (`proof().document().state()`); a document with no recorded hash gets `PROOF_NOT_AVAILABLE`. The SDK does not verify the JWS: to check it offline, fetch `https://api.poli.page/.well-known/jwks.json` and use a JOSE library. `verify(sha256)` sends the hash as given; `verifyBytes(bytes)` and `verifyFile(path)` hash locally, so the PDF is never uploaded, and `verifyFile` reads the file in chunks. A path that is not a regular file, or cannot be read, fails with `io_error` before any request.
+
 ## Authentication & environments
 
 An API key belongs to exactly one environment of your organization, and its text names that environment: a key is `pp_{env}_{32 lowercase hex}`, matching
@@ -181,6 +198,10 @@ The blocking surface (`client.render()`, `client.documents()`) and the async sur
 | `client.documents().thumbnails(id[, options])`               | `List<Thumbnail>`                      | Page thumbnails (JPEG/WebP/PNG, base64) |
 | `client.documents().delete(id)`                              | `void`                                 | Soft-delete a stored document |
 | `client.documents().downloadPdf(descriptor)`                 | `byte[]`                               | Fetch bytes from the descriptor's presigned URL |
+| `client.documents().proof(id)`                               | `DocumentProofResult`                  | The signed proof of a document's generation |
+| `client.documents().verify(sha256)`                          | `VerifyResult`                         | Documents whose PDF has this SHA-256 |
+| `client.documents().verifyBytes(bytes)`                      | `VerifyResult`                         | Hash the bytes locally, then `verify` |
+| `client.documents().verifyFile(path)`                        | `VerifyResult`                         | Hash the file locally (streamed), then `verify` |
 | `client.renderToFile(input, path)`                           | `void`                                 | Render and stream to disk (`renderToFileAsync` returns `CompletableFuture<Void>`) |
 
 Every render method takes a `RenderInput`: a project and one of its templates, by slug, plus the `data` that fills the template (`metadata`, `format`, `orientation` and `locale` are optional). The request body holds only those fields; there is no `version`. To pin the `Idempotency-Key` of a render, set `RenderInput.builder().idempotencyKey(...)`.

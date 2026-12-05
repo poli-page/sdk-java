@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -11,8 +12,10 @@ import page.poli.sdk.exception.PoliPageDownloadException;
 import page.poli.sdk.exception.PoliPageException;
 import page.poli.sdk.model.DocumentDescriptor;
 import page.poli.sdk.model.DocumentPreviewResult;
+import page.poli.sdk.model.DocumentProofResult;
 import page.poli.sdk.model.Thumbnail;
 import page.poli.sdk.model.ThumbnailOptions;
+import page.poli.sdk.model.VerifyResult;
 
 /**
  * Blocking facade for the stored-documents API. Obtain via {@link PoliPageClient#documents()}.
@@ -23,11 +26,14 @@ import page.poli.sdk.model.ThumbnailOptions;
  *   <li>{@link #thumbnails(String)} / {@link #thumbnails(String, ThumbnailOptions)} — request page
  *       thumbnails
  *   <li>{@link #delete(String)} — soft-delete a stored document
+ *   <li>{@link #proof(String)}: the signed proof of a document's generation
+ *   <li>{@link #verify(String)} / {@link #verifyBytes(byte[])} / {@link #verifyFile(Path)}: find
+ *       the documents whose PDF has a given SHA-256, hashing locally
  * </ul>
  *
- * <p>All four methods run through the SDK's retry policy. {@code delete} is idempotent: the API
- * answers {@code 204} for an already-deleted document too, so a re-delete returns normally. The SDK
- * retries it like the other verbs. Interrupting the calling thread ends a call with {@code
+ * <p>All the network methods run through the SDK's retry policy. {@code delete} is idempotent: the
+ * API answers {@code 204} for an already-deleted document too, so a re-delete returns normally. The
+ * SDK retries it like the other verbs. Interrupting the calling thread ends a call with {@code
  * aborted}.
  */
 public final class Documents {
@@ -138,7 +144,76 @@ public final class Documents {
     return calls.download().bytes(descriptor.presignedPdfUrl());
   }
 
+  /**
+   * Fetch the proof of a document's generation: the proof and the same payload signed by Poli Page
+   * as a compact JWS. Unlike the other methods it also answers for a deleted or expired document
+   * ({@code proof.document().state()}). A document with no recorded hash gets {@code 404
+   * PROOF_NOT_AVAILABLE}.
+   *
+   * <p>The SDK does not verify the signature: fetch {@code /.well-known/jwks.json} and use a JOSE
+   * library. It validates none of the values and drops a field it does not know; the {@code jws}
+   * still holds it.
+   *
+   * @param id the document ID
+   * @return the proof and its JWS
+   * @throws PoliPageException on any non-2xx response after retries, a non-JSON 2xx body ({@code
+   *     invalid_response}), or transport failure
+   */
+  public DocumentProofResult proof(String id) {
+    String path = path(id) + "/proof";
+    return calls.json(calls.send("GET", path), path, DocumentProofResult.class);
+  }
+
+  /**
+   * Look up the documents of the key's organization, environment and project scope whose PDF has
+   * this SHA-256, newest first. No match is an empty list, never an error. The value is sent as
+   * given: a hash that is not 64 lowercase hex characters gets the API's {@code 400
+   * VALIDATION_ERROR}.
+   *
+   * @param sha256 the hash to look up
+   * @return the matches
+   * @throws PoliPageException on any non-2xx response after retries, or transport failure
+   */
+  public VerifyResult verify(String sha256) {
+    String path = VERIFY_PATH;
+    return calls.json(
+        calls.post(path, Integrity.verifyBody(sha256), null), path, VerifyResult.class);
+  }
+
+  /**
+   * Hash {@code bytes} locally with SHA-256, then {@link #verify(String)} the hash. The bytes are
+   * never sent.
+   *
+   * @param bytes the PDF bytes; exactly this array is hashed
+   * @return the matches
+   * @throws PoliPageException as {@link #verify(String)}
+   */
+  public VerifyResult verifyBytes(byte[] bytes) {
+    return verify(Integrity.sha256(bytes));
+  }
+
+  /**
+   * Hash the file at {@code path} locally with SHA-256, read as a stream in chunks, then {@link
+   * #verify(String)} the hash. The file is never uploaded.
+   *
+   * <p>A path that is not a regular file (a directory, a FIFO, a device) is refused before it is
+   * opened. A file that cannot be read fails with {@code io_error} (message {@code Failed to read
+   * file: <reason>}, the {@link java.io.IOException} as cause, never retried) before any request.
+   * Interrupting the calling thread, or calling with its interrupt flag set, ends the call with
+   * {@code aborted}; the flag stays set.
+   *
+   * @param path the file to hash
+   * @return the matches
+   * @throws PoliPageException {@code io_error} when the file cannot be read, or as {@link
+   *     #verify(String)}
+   */
+  public VerifyResult verifyFile(Path path) {
+    return verify(Integrity.sha256OrThrow(calls, path));
+  }
+
   // -- internals -----------------------------------------------------
+
+  private static final String VERIFY_PATH = "/v1/integrity/verify";
 
   private static String path(String id) {
     return DOCUMENTS_PATH + encode(id);

@@ -46,6 +46,7 @@ class DocumentsDownloadPdfTest {
         null,
         1,
         1000L,
+        null,
         "2026-01-01T00:00:00Z",
         Map.of(),
         url,

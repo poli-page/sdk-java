@@ -18,6 +18,9 @@ import org.jspecify.annotations.Nullable;
  * "sandbox"}, {@code "live"}, {@code "staging"}, …). It is an open set: the SDK returns whatever
  * the API sends, unchanged.
  *
+ * <p>{@link #sha256} is the SHA-256 of the PDF, 64 lowercase hex characters. It is {@code null}
+ * when the API does not send it (an API older than 0.19) or has no hash for the document.
+ *
  * <p>The matching shape on the Node SDK is {@code RawDocumentDescriptor}; the deployed API is the
  * source of truth when the two disagree.
  */
@@ -36,7 +39,52 @@ public record DocumentDescriptor(
     @JsonProperty("locale") @Nullable String locale,
     @JsonProperty("pageCount") int pageCount,
     @JsonProperty("sizeBytes") long sizeBytes,
+    @JsonProperty("sha256") @Nullable String sha256,
     @JsonProperty("createdAt") String createdAt,
     @JsonProperty("metadata") Map<String, Object> metadata,
     @JsonProperty("presignedPdfUrl") String presignedPdfUrl,
-    @JsonProperty("expiresAt") String expiresAt) {}
+    @JsonProperty("expiresAt") String expiresAt) {
+
+  /**
+   * Kept for compatibility with code written before {@code sha256} existed: the same as the
+   * canonical constructor with {@code sha256} {@code null}.
+   */
+  public DocumentDescriptor(
+      String documentId,
+      String organizationId,
+      @Nullable String projectId,
+      @Nullable String projectSlug,
+      @Nullable String templateId,
+      @Nullable String templateSlug,
+      String environment,
+      @Nullable String apiKeyId,
+      String format,
+      @Nullable String orientation,
+      @Nullable String locale,
+      int pageCount,
+      long sizeBytes,
+      String createdAt,
+      Map<String, Object> metadata,
+      String presignedPdfUrl,
+      String expiresAt) {
+    this(
+        documentId,
+        organizationId,
+        projectId,
+        projectSlug,
+        templateId,
+        templateSlug,
+        environment,
+        apiKeyId,
+        format,
+        orientation,
+        locale,
+        pageCount,
+        sizeBytes,
+        null,
+        createdAt,
+        metadata,
+        presignedPdfUrl,
+        expiresAt);
+  }
+}
