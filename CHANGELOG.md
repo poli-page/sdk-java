@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-05
+
 ### Added
 
 - Document integrity proof. `DocumentDescriptor.sha256()` (`null` when the API
@@ -28,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - CI, the integration tests and the Release workflow run the API contract
-  v0.19.0-dev.2.
+  v0.19.0.
 
 ## [0.18.0] - 2026-12-04
 
