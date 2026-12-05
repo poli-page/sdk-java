@@ -776,6 +776,36 @@ class DocumentsTest {
       assertThat(d.createdAt()).isEqualTo("2026-01-01T00:00:00Z");
     }
 
+    @Test
+    void verifyFile_of_a_missing_path_with_the_interrupt_flag_set_is_aborted_not_io_error(
+        WireMockRuntimeInfo wm, @TempDir Path tmp) {
+      Path missing = tmp.resolve("nope.pdf");
+      List<Throwable> errors = new ArrayList<>();
+      PoliPageClient client =
+          PoliPageClient.builder()
+              .apiKey(TEST_KEY)
+              .baseUrl(URI.create(wm.getHttpBaseUrl()))
+              .maxRetries(0)
+              .onError(errors::add)
+              .build();
+
+      Thread.currentThread().interrupt();
+      try {
+        assertThatThrownBy(() -> client.documents().verifyFile(missing))
+            .isInstanceOfSatisfying(
+                PoliPageException.class,
+                e -> {
+                  assertThat(e.code()).isEqualTo(PoliPageErrorCode.ABORTED);
+                  assertThat(e.getMessage()).isEqualTo("Request was aborted");
+                });
+        assertThat(Thread.currentThread().isInterrupted()).isTrue();
+      } finally {
+        Thread.interrupted(); // clear the flag for the next test
+      }
+      assertThat(errors).hasSize(1);
+      assertNoRequestSent();
+    }
+
     private void stubDescriptor(String body) {
       stubFor(
           get(urlEqualTo(DOC_PATH))
