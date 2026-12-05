@@ -18,6 +18,9 @@ import org.jspecify.annotations.Nullable;
  * "sandbox"}, {@code "live"}, {@code "staging"}, …). It is an open set: the SDK returns whatever
  * the API sends, unchanged.
  *
+ * <p>{@link #sha256} is the SHA-256 of the PDF, 64 lowercase hex characters. It is {@code null}
+ * when the API does not send it (an API older than 0.19) or has no hash for the document.
+ *
  * <p>The matching shape on the Node SDK is {@code RawDocumentDescriptor}; the deployed API is the
  * source of truth when the two disagree.
  */
@@ -36,6 +39,7 @@ public record DocumentDescriptor(
     @JsonProperty("locale") @Nullable String locale,
     @JsonProperty("pageCount") int pageCount,
     @JsonProperty("sizeBytes") long sizeBytes,
+    @JsonProperty("sha256") @Nullable String sha256,
     @JsonProperty("createdAt") String createdAt,
     @JsonProperty("metadata") Map<String, Object> metadata,
     @JsonProperty("presignedPdfUrl") String presignedPdfUrl,

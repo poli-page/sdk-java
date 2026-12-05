@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Document integrity proof. `DocumentDescriptor.sha256()` (`null` when the API
+  has no hash or does not send it), `documents().proof(id)` returning
+  `DocumentProofResult` (the proof and its compact JWS; the SDK does not verify
+  the signature), and `documents().verify(sha256)` returning `VerifyResult`.
+  New records: `DocumentProofResult`, `DocumentProof`, `DocumentProofDocument`,
+  `DocumentProofHashes`, `VerifyResult`, `IntegrityMatch`. `DocumentsAsync` has
+  the same methods.
+- `documents().verifyBytes(bytes)` and `documents().verifyFile(path)` hash
+  locally with SHA-256 (the file is read as a stream, never uploaded), then
+  call `verify`. A file that cannot be read, or is not a regular file, fails
+  with `io_error` (`Failed to read file: <path>: <reason>`) before any request.
+- `PoliPageErrorCode.PROOF_NOT_AVAILABLE` (HTTP 404, not retried) and
+  `PoliPageErrorCode.PROOF_SIGNING_UNAVAILABLE` (HTTP 503, retried like any
+  5xx).
+
+### Changed
+
+- **BREAKING** (binary, 0.x): `DocumentDescriptor` gains a `sha256` component
+  after `sizeBytes`, so its canonical constructor changes. Code that builds a
+  descriptor by hand must pass it; reading one is unaffected. The release
+  profile's japicmp check needs the exception for it, as it did for the
+  removal of `version`.
+- CI, the integration tests and the Release workflow run the API contract
+  v0.19.0-dev.2.
+
 ## [0.18.0] - 2026-12-04
 
 ### Added

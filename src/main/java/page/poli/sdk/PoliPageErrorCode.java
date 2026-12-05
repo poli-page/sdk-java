@@ -67,6 +67,15 @@ public final class PoliPageErrorCode {
   /** HTTP 403. Project-level access needs the Pro plan or above. Never retried. */
   public static final String PROJECT_ACCESS_REQUIRES_PRO = "PROJECT_ACCESS_REQUIRES_PRO";
 
+  /** HTTP 404. The document has no recorded hash, so no proof can be issued. Never retried. */
+  public static final String PROOF_NOT_AVAILABLE = "PROOF_NOT_AVAILABLE";
+
+  /**
+   * HTTP 503. Poli Page cannot sign the proof right now. Retried like any 5xx; try again later if
+   * the retries are used up.
+   */
+  public static final String PROOF_SIGNING_UNAVAILABLE = "PROOF_SIGNING_UNAVAILABLE";
+
   /**
    * HTTP 403. The environment is protected: only an {@code owner} or {@code admin} caller may
    * publish into it or delete its documents.

@@ -80,6 +80,18 @@ const RENDER_PDF_ERRORS = [...RENDER_DOCUMENT_ERRORS, 'DOWNLOAD_FAILED'];
 // GET /v1/documents/:id and /preview: reads, so no write gate and no rate limiter.
 const DOCUMENT_READ_ERRORS = [...AUTH_ERRORS, 'DOCUMENT_NOT_FOUND', 'FORBIDDEN', 'DOCUMENT_GONE', ...SERVER_ERRORS];
 
+// GET /v1/documents/:id/proof: unlike the other reads it also answers for a deleted
+// or expired document, so no DOCUMENT_GONE. A document with no recorded hash gets
+// PROOF_NOT_AVAILABLE; a signing outage gets PROOF_SIGNING_UNAVAILABLE.
+const DOCUMENT_PROOF_ERRORS = [
+  ...AUTH_ERRORS, 'DOCUMENT_NOT_FOUND', 'FORBIDDEN', 'PROOF_NOT_AVAILABLE',
+  'PROOF_SIGNING_UNAVAILABLE', ...SERVER_ERRORS, 'invalid_response',
+];
+// POST /v1/integrity/verify: a read by POST, so the write gate does not apply.
+const DOCUMENT_VERIFY_ERRORS = [
+  ...AUTH_ERRORS, 'FORBIDDEN', 'VALIDATION_ERROR', ...SERVER_ERRORS, 'invalid_response',
+];
+
 const METHODS: readonly Method[] = [
   {
     slug: 'render-pdf',
@@ -163,6 +175,26 @@ const METHODS: readonly Method[] = [
     exampleFile: 'documents-delete.java',
   },
   {
+    slug: 'documents-proof',
+    displayName: 'documents().proof',
+    signature: 'DocumentProofResult proof(String id)',
+    summary: 'Fetch the proof of a stored document\'s generation: the proof and the same payload signed by Poli Page as a compact JWS (ES256). It also answers for a deleted or expired document. The SDK does not verify the signature; use a JOSE library with /.well-known/jwks.json.',
+    params: [{ name: 'id', type: 'String', required: true, description: 'The document ID.' }],
+    returns: '`DocumentProofResult` — proof (iss, iat, type, version, document, hashes, engineVersion) and jws.',
+    errorCodes: DOCUMENT_PROOF_ERRORS,
+    exampleFile: 'documents-proof.java',
+  },
+  {
+    slug: 'documents-verify',
+    displayName: 'documents().verify',
+    signature: 'VerifyResult verify(String sha256)',
+    summary: 'Find the documents of your key\'s scope whose PDF has this SHA-256, newest first. No match is an empty list. documents().verifyBytes(bytes) and documents().verifyFile(path) hash locally, then call verify; the file is never uploaded.',
+    params: [{ name: 'sha256', type: 'String', required: true, description: '64 lowercase hex characters. Sent as given: anything else gets VALIDATION_ERROR from the API.' }],
+    returns: '`VerifyResult` — matches, a list of IntegrityMatch.',
+    errorCodes: [...DOCUMENT_VERIFY_ERRORS, 'io_error'],
+    exampleFile: 'documents-verify.java',
+  },
+  {
     slug: 'render-to-file',
     displayName: 'renderToFile',
     signature: 'void renderToFile(RenderInput input, Path path)',
@@ -183,7 +215,7 @@ const SDK_INTERNAL_ERRORS = [
   { code: 'timeout', when: 'An attempt, body included, did not complete within the configured requestTimeout. Message `Request timed out after <ms>ms`. Retryable.' },
   { code: 'aborted', when: 'Caller interrupted a blocking call or cancelled the CompletableFuture (whose CancellationException has this error as cause). Message `Request was aborted`. Not retryable.' },
   { code: 'DOWNLOAD_FAILED', when: 'The presigned PDF URL download failed: `Failed to download PDF: HTTP <status>` with the storage status (typically 403 for an expired URL), or `Failed to download PDF: network error` with no status. Not retryable.' },
-  { code: 'io_error', when: 'Local file write failed inside renderToFile.' },
+  { code: 'io_error', when: 'Local file write failed inside renderToFile, or a local file could not be read by documents().verifyFile.' },
   { code: 'invalid_response', when: 'The API returned a 2xx response whose body could not be parsed as the expected type.' },
   { code: 'unknown_error', when: 'The API returned an error body with neither a code nor an error field. The HTTP status is kept.' },
 ];
@@ -208,6 +240,8 @@ const API_ERRORS = [
   { code: 'TEMPLATE_NOT_FOUND', when: 'The template does not exist in the project. HTTP 404.' },
   { code: 'DOCUMENT_NOT_FOUND', when: 'No stored document matches the supplied id. HTTP 404.' },
   { code: 'DOCUMENT_GONE', when: 'The document existed but has been deleted. HTTP 410.' },
+  { code: 'PROOF_NOT_AVAILABLE', when: 'The document has no recorded hash, so no proof can be issued. HTTP 404. Not retryable.' },
+  { code: 'PROOF_SIGNING_UNAVAILABLE', when: 'Poli Page cannot sign the proof right now. HTTP 503. Retryable.' },
   { code: 'VALIDATION_ERROR', when: 'The request body failed validation (unknown field, out-of-range option, …). HTTP 400.' },
   { code: 'MISSING_DATA', when: 'Request body lacks the required `data` field. HTTP 400.' },
   { code: 'MISSING_TEMPLATE_SLUG', when: 'Template slug is missing. HTTP 400.' },
@@ -235,8 +269,10 @@ const TYPES = [
   { name: 'Documents', kind: 'class', summary: 'Blocking stored-documents facade. Obtained via client.documents().' },
   { name: 'DocumentsAsync', kind: 'class', summary: 'Asynchronous counterpart of Documents.' },
   { name: 'RenderInput', kind: 'record', summary: 'Render against a stored project + template by slug, using the copy published in the API key\'s environment. project, template, data required; metadata, format, orientation, locale optional. Constructed via builder().' },
-  { name: 'DocumentDescriptor', kind: 'record', summary: 'Stored document descriptor returned by render().document and documents().get. Includes documentId, environment (any environment name), presignedPdfUrl (15-minute TTL), metadata.' },
+  { name: 'DocumentDescriptor', kind: 'record', summary: 'Stored document descriptor returned by render().document and documents().get. Includes documentId, environment (any environment name), sha256 (null when the API has none), presignedPdfUrl (15-minute TTL), metadata.' },
   { name: 'DocumentPreviewResult', kind: 'record', summary: 'Result of documents().preview. Carries html and pageCount.' },
+  { name: 'DocumentProofResult', kind: 'record', summary: 'Result of documents().proof: proof (DocumentProof, with DocumentProofDocument and DocumentProofHashes) and the same payload signed as a compact JWS.' },
+  { name: 'VerifyResult', kind: 'record', summary: 'Result of documents().verify: matches, a list of IntegrityMatch (documentId, projectSlug, templateSlug, environment, createdAt, state).' },
   { name: 'Thumbnail', kind: 'record', summary: 'One page thumbnail: page (1-based), width, height, contentType, base64-encoded data.' },
   { name: 'ThumbnailOptions', kind: 'record', summary: 'Options for documents().thumbnails. Every option is optional (API defaults: 400 px wide jpeg); quality applies to jpeg only; pages restricts rendering. No client-side bounds check.' },
   { name: 'ThumbnailFormat', kind: 'enum', summary: 'PNG, JPEG or WEBP. Wire form is lowercase.' },
@@ -327,7 +363,7 @@ The client exposes four cached facade instances:
 
 - [\`render()\`](./methods/render-pdf/) — blocking render facade (PDF, stream, document).
 - [\`renderAsync()\`](./methods/render-pdf/) — asynchronous counterpart; methods return \`CompletableFuture<T>\`.
-- [\`documents()\`](./methods/documents-get/) — blocking stored-documents facade (get, preview, thumbnails, delete).
+- [\`documents()\`](./methods/documents-get/) — blocking stored-documents facade (get, preview, thumbnails, delete, proof, verify).
 - [\`documentsAsync()\`](./methods/documents-get/) — asynchronous counterpart.
 
 The convenience helpers [\`renderToFile\`](./methods/render-to-file/) and \`renderToFileAsync\` live directly on \`PoliPageClient\`.

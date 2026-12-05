@@ -111,6 +111,8 @@ class ContractTest {
           "N-THUMBS-ARRAY",
           "N-PREVIEW",
           "N-DESCRIPTOR",
+          "N-PROOF",
+          "N-VERIFY",
           "N-DURATION-MS");
 
   /** The DocumentDescriptor fields of sdk-specification.md §7.1 (N-DESCRIPTOR). */
@@ -129,6 +131,7 @@ class ContractTest {
           "locale",
           "pageCount",
           "sizeBytes",
+          "sha256",
           "createdAt",
           "metadata",
           "presignedPdfUrl",
@@ -800,6 +803,14 @@ class ContractTest {
           return NODES.nullNode(); // N-DELETE-NULL
         };
       }
+      case "documents.proof" -> {
+        String id = documentId(args, 1);
+        return () -> JSON.valueToTree(client.documents().proof(id)); // N-PROOF
+      }
+      case "documents.verify" -> {
+        String sha256 = documentId(args, 1);
+        return () -> JSON.valueToTree(client.documents().verify(sha256)); // N-VERIFY
+      }
       default -> throw new CaseFormatException("unknown SDK method in the contract: " + method);
     }
   }
@@ -851,6 +862,18 @@ class ContractTest {
           await(client.documentsAsync().delete(id), pending, stopRequested);
           return NODES.nullNode(); // N-DELETE-NULL
         };
+      }
+      case "documents.proof" -> {
+        String id = documentId(args, 1);
+        return () ->
+            JSON.valueToTree(
+                await(client.documentsAsync().proof(id), pending, stopRequested)); // N-PROOF
+      }
+      case "documents.verify" -> {
+        String sha256 = documentId(args, 1);
+        return () ->
+            JSON.valueToTree(
+                await(client.documentsAsync().verify(sha256), pending, stopRequested)); // N-VERIFY
       }
       default -> throw new CaseFormatException("unknown SDK method in the contract: " + method);
     }

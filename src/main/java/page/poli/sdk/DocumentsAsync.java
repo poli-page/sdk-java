@@ -3,14 +3,17 @@ package page.poli.sdk;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import org.jspecify.annotations.Nullable;
 import page.poli.sdk.model.DocumentDescriptor;
 import page.poli.sdk.model.DocumentPreviewResult;
+import page.poli.sdk.model.DocumentProofResult;
 import page.poli.sdk.model.Thumbnail;
 import page.poli.sdk.model.ThumbnailOptions;
+import page.poli.sdk.model.VerifyResult;
 
 /**
  * Asynchronous counterpart of {@link Documents}. Obtain via {@link PoliPageClient#documentsAsync}.
@@ -97,7 +100,42 @@ public final class DocumentsAsync {
     return calls.futures().map(calls.download().bytesAsync(descriptor.presignedPdfUrl()), b -> b);
   }
 
+  /** Async variant of {@link Documents#proof(String)}. */
+  public CompletableFuture<DocumentProofResult> proof(String id) {
+    String path = DOCUMENTS_PATH + encode(id) + "/proof";
+    return calls
+        .futures()
+        .map(
+            calls.sendAsync("GET", path),
+            response -> calls.json(response, path, DocumentProofResult.class));
+  }
+
+  /** Async variant of {@link Documents#verify(String)}. */
+  public CompletableFuture<VerifyResult> verify(String sha256) {
+    return calls
+        .futures()
+        .map(
+            calls.postAsync(VERIFY_PATH, Integrity.verifyBody(sha256), null),
+            response -> calls.json(response, VERIFY_PATH, VerifyResult.class));
+  }
+
+  /** Async variant of {@link Documents#verifyBytes(byte[])}. */
+  public CompletableFuture<VerifyResult> verifyBytes(byte[] bytes) {
+    return verify(Integrity.sha256(bytes));
+  }
+
+  /**
+   * Async variant of {@link Documents#verifyFile(Path)}. The file is hashed on a daemon thread of
+   * the SDK, not the caller's; a file that cannot be read completes the future exceptionally with
+   * {@code CompletionException(PoliPageException io_error)}, before any request.
+   */
+  public CompletableFuture<VerifyResult> verifyFile(Path path) {
+    return calls.futures().compose(Integrity.sha256Async(calls, path), this::verify);
+  }
+
   // -- internals -----------------------------------------------------
+
+  private static final String VERIFY_PATH = "/v1/integrity/verify";
 
   private static String encode(String segment) {
     return URLEncoder.encode(segment, StandardCharsets.UTF_8).replace("+", "%20");

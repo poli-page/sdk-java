@@ -52,7 +52,10 @@ class PoliPageErrorCodeTest {
           "PROJECT_OUT_OF_SCOPE",
           // Added by project-level access.
           "PROJECT_ROLE_REQUIRED",
-          "PROJECT_ACCESS_REQUIRES_PRO");
+          "PROJECT_ACCESS_REQUIRES_PRO",
+          // Added by the document integrity proof.
+          "PROOF_NOT_AVAILABLE",
+          "PROOF_SIGNING_UNAVAILABLE");
 
   private static final List<String> SDK_CODES =
       List.of(
@@ -79,8 +82,8 @@ class PoliPageErrorCodeTest {
   }
 
   @Test
-  void known_codes_are_exactly_the_36_api_codes_plus_the_sdk_codes() throws Exception {
-    assertThat(API_CODES).hasSize(36).doesNotHaveDuplicates();
+  void known_codes_are_exactly_the_38_api_codes_plus_the_sdk_codes() throws Exception {
+    assertThat(API_CODES).hasSize(38).doesNotHaveDuplicates();
 
     List<String> expected = new ArrayList<>(API_CODES);
     expected.addAll(SDK_CODES);
