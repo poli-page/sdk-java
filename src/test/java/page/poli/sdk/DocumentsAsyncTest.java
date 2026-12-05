@@ -245,7 +245,8 @@ class DocumentsAsyncTest {
             PoliPageException.class,
             e -> {
               assertThat(e.code()).isEqualTo(PoliPageErrorCode.IO_ERROR);
-              assertThat(e.getMessage()).startsWith("Failed to read file: " + missing + ": ");
+              String prefix = "Failed to read file: " + missing + ": ";
+              assertThat(e.getMessage()).startsWith(prefix).hasSizeGreaterThan(prefix.length());
               assertThat(e.getCause()).isInstanceOf(IOException.class);
             });
     verify(0, anyRequestedFor(anyUrl()));

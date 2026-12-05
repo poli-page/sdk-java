@@ -127,7 +127,8 @@ public final class DocumentsAsync {
   /**
    * Async variant of {@link Documents#verifyFile(Path)}. The file is hashed on a daemon thread of
    * the SDK, not the caller's; a file that cannot be read completes the future exceptionally with
-   * {@code CompletionException(PoliPageException io_error)}, before any request.
+   * {@code CompletionException(PoliPageException io_error)}, before any request. Cancelling the
+   * returned future stops the read at the next 64 KiB chunk and sends no request.
    */
   public CompletableFuture<VerifyResult> verifyFile(Path path) {
     return calls.futures().compose(Integrity.sha256Async(calls, path), this::verify);

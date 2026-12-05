@@ -180,7 +180,7 @@ const METHODS: readonly Method[] = [
     signature: 'DocumentProofResult proof(String id)',
     summary: 'Fetch the proof of a stored document\'s generation: the proof and the same payload signed by Poli Page as a compact JWS (ES256). It also answers for a deleted or expired document. The SDK does not verify the signature; use a JOSE library with /.well-known/jwks.json.',
     params: [{ name: 'id', type: 'String', required: true, description: 'The document ID.' }],
-    returns: '`DocumentProofResult` — proof (iss, iat, type, version, document, hashes, engineVersion) and jws.',
+    returns: '`DocumentProofResult`: proof (iss, iat, type, version, document, hashes, engineVersion) and jws.',
     errorCodes: DOCUMENT_PROOF_ERRORS,
     exampleFile: 'documents-proof.java',
   },
@@ -190,7 +190,7 @@ const METHODS: readonly Method[] = [
     signature: 'VerifyResult verify(String sha256)',
     summary: 'Find the documents of your key\'s scope whose PDF has this SHA-256, newest first. No match is an empty list. documents().verifyBytes(bytes) and documents().verifyFile(path) hash locally, then call verify; the file is never uploaded.',
     params: [{ name: 'sha256', type: 'String', required: true, description: '64 lowercase hex characters. Sent as given: anything else gets VALIDATION_ERROR from the API.' }],
-    returns: '`VerifyResult` — matches, a list of IntegrityMatch.',
+    returns: '`VerifyResult`: matches, a list of IntegrityMatch.',
     errorCodes: [...DOCUMENT_VERIFY_ERRORS, 'io_error'],
     exampleFile: 'documents-verify.java',
   },
@@ -363,7 +363,7 @@ The client exposes four cached facade instances:
 
 - [\`render()\`](./methods/render-pdf/) — blocking render facade (PDF, stream, document).
 - [\`renderAsync()\`](./methods/render-pdf/) — asynchronous counterpart; methods return \`CompletableFuture<T>\`.
-- [\`documents()\`](./methods/documents-get/) — blocking stored-documents facade (get, preview, thumbnails, delete, proof, verify).
+- [\`documents()\`](./methods/documents-get/) - blocking stored-documents facade (get, preview, thumbnails, delete, proof, verify).
 - [\`documentsAsync()\`](./methods/documents-get/) — asynchronous counterpart.
 
 The convenience helpers [\`renderToFile\`](./methods/render-to-file/) and \`renderToFileAsync\` live directly on \`PoliPageClient\`.

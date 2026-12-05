@@ -1,4 +1,4 @@
-// Demonstrates: client.documents().proof(id) — the signed proof of a document's generation.
+// Demonstrates: client.documents().proof(id): the signed proof of a document's generation.
 import page.poli.sdk.PoliPageClient;
 import page.poli.sdk.model.DocumentProofResult;
 

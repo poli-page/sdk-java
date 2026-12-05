@@ -2,6 +2,8 @@ package page.poli.sdk;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
+import java.nio.channels.ClosedByInterruptException;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +16,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
 import page.poli.sdk.exception.PoliPageException;
 
 /**
@@ -53,9 +56,12 @@ final class Integrity {
    * opening a FIFO would block. The file is not re-checked after that: a file swapped for a FIFO in
    * between is outside what this guards.
    *
-   * @throws IOException when the file is missing, not a regular file, or unreadable
+   * @param cancelled polled before each chunk; when it is true the read stops with an {@link
+   *     InterruptedIOException}
+   * @throws IOException when the file is missing, not a regular file, unreadable, or the read was
+   *     cancelled or interrupted
    */
-  static String sha256(Path path) throws IOException {
+  static String sha256(Path path, BooleanSupplier cancelled) throws IOException {
     BasicFileAttributes attributes = Files.readAttributes(path, BasicFileAttributes.class);
     if (!attributes.isRegularFile()) {
       throw new FileSystemException(path.toString(), null, "not a regular file");
@@ -63,29 +69,66 @@ final class Integrity {
     MessageDigest digest = digest();
     try (InputStream in = new DigestInputStream(Files.newInputStream(path), digest)) {
       byte[] buffer = new byte[CHUNK_SIZE];
-      while (in.read(buffer) != -1) {
-        // the digest stream hashes what is read; nothing to keep
-      }
+      int read;
+      do {
+        if (cancelled.getAsBoolean()) {
+          throw new InterruptedIOException("cancelled");
+        }
+        read = in.read(buffer);
+      } while (read != -1);
     }
     return HexFormat.of().formatHex(digest.digest());
   }
 
-  /** {@link #sha256(Path)} with a read failure raised as the SDK's {@code io_error}. */
+  /**
+   * {@link #sha256(Path, BooleanSupplier)} with the SDK's errors: an unreadable file is {@code
+   * io_error}; an interrupt of the calling thread (the flag set at entry or during the read) is
+   * {@code aborted}, with the flag left set. Every error fires {@code onError} once.
+   */
   static String sha256OrThrow(Calls calls, Path path) {
+    return sha256OrThrow(calls, path, () -> false);
+  }
+
+  private static String sha256OrThrow(Calls calls, Path path, BooleanSupplier callCancelled) {
+    BooleanSupplier cancelled =
+        () -> callCancelled.getAsBoolean() || Thread.currentThread().isInterrupted();
     try {
-      return sha256(path);
+      return sha256(path, cancelled);
     } catch (IOException e) {
-      PoliPageException error = PoliPageClient.readError(path, e);
-      throw calls.failed(error);
+      boolean interrupted =
+          e instanceof InterruptedIOException || e instanceof ClosedByInterruptException;
+      if (callCancelled.getAsBoolean()) {
+        // The async call was cancelled: its future already reported aborted once.
+        throw aborted(e);
+      }
+      if (interrupted || Thread.currentThread().isInterrupted()) {
+        Thread.currentThread().interrupt();
+        throw calls.failed(aborted(e));
+      }
+      throw calls.failed(PoliPageClient.readError(path, e));
     }
   }
 
+  private static PoliPageException aborted(Throwable cause) {
+    return new PoliPageException(PoliPageErrorCode.ABORTED, 0, "Request was aborted", null, cause);
+  }
+
   /**
-   * {@link #sha256OrThrow(Calls, Path)} off the calling thread, so an async call never blocks its
-   * caller on disk. A failure completes the future with the {@code io_error}.
+   * The hash of {@code path} off the calling thread, so an async call never blocks its caller on
+   * disk. A failure completes the future with the {@code io_error}. Cancelling the future stops the
+   * read at the next chunk.
    */
   static CompletableFuture<String> sha256Async(Calls calls, Path path) {
-    return CompletableFuture.supplyAsync(() -> sha256OrThrow(calls, path), HASHING);
+    CompletableFuture<String> hash = new CompletableFuture<>();
+    HASHING.execute(
+        () -> {
+          try {
+            hash.complete(sha256OrThrow(calls, path, hash::isCancelled));
+          } catch (Throwable t) {
+            hash.completeExceptionally(t);
+          }
+        });
+    return hash;
   }
 
   private static MessageDigest digest() {

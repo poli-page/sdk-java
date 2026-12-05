@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Document integrity proof. `DocumentDescriptor.sha256()` (`null` when the API
-  has no hash or does not send it), `documents().proof(id)` returning
+  has no hash or does not send it; the constructor without it stays, with
+  `sha256` `null`), `documents().proof(id)` returning
   `DocumentProofResult` (the proof and its compact JWS; the SDK does not verify
   the signature), and `documents().verify(sha256)` returning `VerifyResult`.
   New records: `DocumentProofResult`, `DocumentProof`, `DocumentProofDocument`,
@@ -26,11 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING** (binary, 0.x): `DocumentDescriptor` gains a `sha256` component
-  after `sizeBytes`, so its canonical constructor changes. Code that builds a
-  descriptor by hand must pass it; reading one is unaffected. The release
-  profile's japicmp check needs the exception for it, as it did for the
-  removal of `version`.
 - CI, the integration tests and the Release workflow run the API contract
   v0.19.0-dev.2.
 

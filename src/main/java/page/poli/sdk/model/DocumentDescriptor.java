@@ -43,4 +43,48 @@ public record DocumentDescriptor(
     @JsonProperty("createdAt") String createdAt,
     @JsonProperty("metadata") Map<String, Object> metadata,
     @JsonProperty("presignedPdfUrl") String presignedPdfUrl,
-    @JsonProperty("expiresAt") String expiresAt) {}
+    @JsonProperty("expiresAt") String expiresAt) {
+
+  /**
+   * Kept for compatibility with code written before {@code sha256} existed: the same as the
+   * canonical constructor with {@code sha256} {@code null}.
+   */
+  public DocumentDescriptor(
+      String documentId,
+      String organizationId,
+      @Nullable String projectId,
+      @Nullable String projectSlug,
+      @Nullable String templateId,
+      @Nullable String templateSlug,
+      String environment,
+      @Nullable String apiKeyId,
+      String format,
+      @Nullable String orientation,
+      @Nullable String locale,
+      int pageCount,
+      long sizeBytes,
+      String createdAt,
+      Map<String, Object> metadata,
+      String presignedPdfUrl,
+      String expiresAt) {
+    this(
+        documentId,
+        organizationId,
+        projectId,
+        projectSlug,
+        templateId,
+        templateSlug,
+        environment,
+        apiKeyId,
+        format,
+        orientation,
+        locale,
+        pageCount,
+        sizeBytes,
+        null,
+        createdAt,
+        metadata,
+        presignedPdfUrl,
+        expiresAt);
+  }
+}

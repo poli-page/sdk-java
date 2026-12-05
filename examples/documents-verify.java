@@ -1,4 +1,4 @@
-// Demonstrates: client.documents().verifyFile(path) — is this PDF one Poli Page rendered for you?
+// Demonstrates: client.documents().verifyFile(path): is this PDF one Poli Page rendered for you?
 import java.nio.file.Path;
 import page.poli.sdk.PoliPageClient;
 import page.poli.sdk.model.IntegrityMatch;

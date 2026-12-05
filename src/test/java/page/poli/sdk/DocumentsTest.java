@@ -669,7 +669,9 @@ class DocumentsTest {
               e -> {
                 assertThat(e.code()).isEqualTo(PoliPageErrorCode.IO_ERROR);
                 assertThat(e.statusCode()).isZero();
-                assertThat(e.getMessage()).startsWith("Failed to read file: " + missing + ": ");
+                assertThat(e.getMessage())
+                    .startsWith("Failed to read file: " + missing + ": ")
+                    .hasSizeGreaterThan(("Failed to read file: " + missing + ": ").length());
                 assertThat(e.getCause()).isInstanceOf(IOException.class);
                 assertThat(e.isRetryable()).isFalse();
               });
@@ -713,6 +715,65 @@ class DocumentsTest {
                             .isEqualTo("Failed to read file: " + fifo + ": not a regular file");
                       }));
       assertNoRequestSent();
+    }
+
+    @Test
+    void verifyFile_with_the_interrupt_flag_set_is_aborted_and_sends_no_request(
+        WireMockRuntimeInfo wm, @TempDir Path tmp) throws IOException {
+      Path file = tmp.resolve("abc.pdf");
+      Files.write(file, "abc".getBytes(StandardCharsets.US_ASCII));
+      List<Throwable> errors = new ArrayList<>();
+      PoliPageClient client =
+          PoliPageClient.builder()
+              .apiKey(TEST_KEY)
+              .baseUrl(URI.create(wm.getHttpBaseUrl()))
+              .maxRetries(0)
+              .onError(errors::add)
+              .build();
+
+      Thread.currentThread().interrupt();
+      try {
+        assertThatThrownBy(() -> client.documents().verifyFile(file))
+            .isInstanceOfSatisfying(
+                PoliPageException.class,
+                e -> {
+                  assertThat(e.code()).isEqualTo(PoliPageErrorCode.ABORTED);
+                  assertThat(e.getMessage()).isEqualTo("Request was aborted");
+                  assertThat(e.isRetryable()).isFalse();
+                });
+        assertThat(Thread.currentThread().isInterrupted()).isTrue();
+      } finally {
+        Thread.interrupted(); // clear the flag for the next test
+      }
+      assertThat(errors).hasSize(1);
+      assertNoRequestSent();
+    }
+
+    @Test
+    void the_descriptor_constructor_without_sha256_keeps_working_with_a_null_sha256() {
+      DocumentDescriptor d =
+          new DocumentDescriptor(
+              "doc_x",
+              "org",
+              null,
+              null,
+              null,
+              null,
+              "sandbox",
+              null,
+              "A4",
+              null,
+              null,
+              1,
+              1L,
+              "2026-01-01T00:00:00Z",
+              java.util.Map.of(),
+              "https://s3.example/x.pdf",
+              "2026-01-01T00:15:00Z");
+
+      assertThat(d.sha256()).isNull();
+      assertThat(d.sizeBytes()).isEqualTo(1L);
+      assertThat(d.createdAt()).isEqualTo("2026-01-01T00:00:00Z");
     }
 
     private void stubDescriptor(String body) {

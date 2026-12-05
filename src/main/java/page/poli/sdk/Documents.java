@@ -26,8 +26,8 @@ import page.poli.sdk.model.VerifyResult;
  *   <li>{@link #thumbnails(String)} / {@link #thumbnails(String, ThumbnailOptions)} — request page
  *       thumbnails
  *   <li>{@link #delete(String)} — soft-delete a stored document
- *   <li>{@link #proof(String)} — the signed proof of a document's generation
- *   <li>{@link #verify(String)} / {@link #verifyBytes(byte[])} / {@link #verifyFile(Path)} — find
+ *   <li>{@link #proof(String)}: the signed proof of a document's generation
+ *   <li>{@link #verify(String)} / {@link #verifyBytes(byte[])} / {@link #verifyFile(Path)}: find
  *       the documents whose PDF has a given SHA-256, hashing locally
  * </ul>
  *
@@ -199,6 +199,8 @@ public final class Documents {
    * <p>A path that is not a regular file (a directory, a FIFO, a device) is refused before it is
    * opened. A file that cannot be read fails with {@code io_error} (message {@code Failed to read
    * file: <reason>}, the {@link java.io.IOException} as cause, never retried) before any request.
+   * Interrupting the calling thread, or calling with its interrupt flag set, ends the call with
+   * {@code aborted}; the flag stays set.
    *
    * @param path the file to hash
    * @return the matches

@@ -808,7 +808,7 @@ class ContractTest {
         return () -> JSON.valueToTree(client.documents().proof(id)); // N-PROOF
       }
       case "documents.verify" -> {
-        String sha256 = documentId(args, 1);
+        String sha256 = stringArg(args, "a hash");
         return () -> JSON.valueToTree(client.documents().verify(sha256)); // N-VERIFY
       }
       default -> throw new CaseFormatException("unknown SDK method in the contract: " + method);
@@ -870,7 +870,7 @@ class ContractTest {
                 await(client.documentsAsync().proof(id), pending, stopRequested)); // N-PROOF
       }
       case "documents.verify" -> {
-        String sha256 = documentId(args, 1);
+        String sha256 = stringArg(args, "a hash");
         return () ->
             JSON.valueToTree(
                 await(client.documentsAsync().verify(sha256), pending, stopRequested)); // N-VERIFY
@@ -913,6 +913,14 @@ class ContractTest {
       throw new CaseFormatException(
           "call.args has " + args.size() + " values, want " + min + " to " + max);
     }
+  }
+
+  private static String stringArg(JsonNode args, String what) throws CaseFormatException {
+    argCount(args, 1, 1);
+    if (!args.get(0).isTextual()) {
+      throw new CaseFormatException("call.args[0] is not " + what + " string");
+    }
+    return args.get(0).asText();
   }
 
   private static String documentId(JsonNode args, int maxArgs) throws CaseFormatException {
