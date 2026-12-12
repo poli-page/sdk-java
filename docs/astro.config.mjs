@@ -9,6 +9,7 @@ import {
   polipagePreset,
   enforcePageShape,
   canonicalSlugs,
+  PROFILES,
 } from './src/preset/index.js';
 
 // The preset lives at docs/src/preset/. It's vendored from the
@@ -17,6 +18,11 @@ import {
 // components (e.g. `@preset/components/ApiKeyCallout.astro`) and the
 // shared CSS path (`@preset/styles/poli-page.css`).
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
+
+// The site has no home page (`/` redirects to Install), so `index.mdx` is no
+// longer a required page. Filter it out before the lint reads the profile;
+// nothing under docs/src/preset/ changes (the stamp check would fail).
+PROFILES.sdk.requiredPages = PROFILES.sdk.requiredPages.filter((page) => page !== 'index.mdx');
 
 // The page-set lint, with the SDK profile (the default). It goes in both places:
 // `markdown.processor` lints `.md` pages, `mdx()` lints `.mdx` pages.
