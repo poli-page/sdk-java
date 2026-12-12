@@ -3,11 +3,13 @@ import { fileURLToPath } from 'node:url';
 import mdx from '@astrojs/mdx';
 import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
+import { withTheme } from './src/preset/theme/with-theme.js';
 
 import {
   polipagePreset,
   enforcePageShape,
   canonicalSlugs,
+  PROFILES,
 } from './src/preset/index.js';
 
 // The preset lives at docs/src/preset/. It's vendored from the
@@ -16,6 +18,11 @@ import {
 // components (e.g. `@preset/components/ApiKeyCallout.astro`) and the
 // shared CSS path (`@preset/styles/poli-page.css`).
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
+
+// The site has no home page (`/` redirects to Install), so `index.mdx` is no
+// longer a required page. Filter it out here rather than editing the vendored
+// `src/preset/profiles.js`, so a re-sync of the preset keeps the change.
+PROFILES.sdk.requiredPages = PROFILES.sdk.requiredPages.filter((page) => page !== 'index.mdx');
 
 // The page-set lint, with the SDK profile (the default). It goes in both places:
 // `markdown.processor` lints `.md` pages, `mdx()` lints `.mdx` pages.
@@ -26,6 +33,8 @@ const lint = [enforcePageShape, canonicalSlugs];
 export default defineConfig({
   site: 'https://poli-page.github.io',
   base: '/sdk-java',
+  // The site has no home page: `/` opens the Install page.
+  redirects: { '/': '/sdk-java/getting-started/install/' },
   vite: {
     resolve: {
       alias: { '@preset': presetRoot },
@@ -36,14 +45,16 @@ export default defineConfig({
   },
   integrations: [
     starlight(
-      polipagePreset({
-        language: 'java',
-        repo: 'poli-page/sdk-java',
-        package: { kind: 'maven', name: 'page.poli:sdk' },
-        minRuntime: '17',
-      }),
+      withTheme(
+        polipagePreset({
+          language: 'java',
+          repo: 'poli-page/sdk-java',
+          package: { kind: 'maven', name: 'page.poli:sdk' },
+          minRuntime: '17',
+        }),
+      ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
-    mdx({ optimize: true, remarkPlugins: lint }),
+    mdx({ optimize: true, gfm: true, remarkPlugins: lint }),
   ],
 });

@@ -294,7 +294,8 @@ function firstSentence(s: string): string {
 }
 
 function escapeFrontmatter(s: string): string {
-  return s.replace(/"/g, '\\"').replace(/\n/g, ' ').slice(0, 150);
+  // A double-quoted YAML scalar: a bare one breaks on a ': ' in the sentence.
+  return JSON.stringify(s.replace(/\n/g, ' ').slice(0, 150));
 }
 
 function methodMdx(m: Method): string {
