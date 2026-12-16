@@ -32,7 +32,7 @@ Optional: Spotless can auto-format with `./mvnw spotless:apply`.
 `ContractTest` runs every SDK case of the Poli Page API contract
 ([poli-page/api-contract](https://github.com/poli-page/api-contract)) against
 a local mock server, on the blocking and the async facade. CI runs it on every
-leg against the contract version pinned in `.github/workflows/ci.yml`, and
+leg against the contract version pinned in `api-contract.pin`, and
 Dependabot proposes each new version. Locally, download that version's
 `contract.json` and point `POLI_CONTRACT` at it:
 

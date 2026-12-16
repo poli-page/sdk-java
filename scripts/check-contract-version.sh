@@ -6,8 +6,8 @@
 #
 # The SDK shares its major.minor with the Poli Page API, so a release X.Y.z
 # must pass the API contract X.Y. This reads the contract commit pinned in
-# .github/workflows/ (never its `# vX.Y.Z` comment; every workflow must pin
-# the same commit), lists the contract repository's tags, and fails unless
+# api-contract.pin (never its `vX.Y.Z` label; every workflow reads that
+# file), lists the contract repository's tags, and fails unless
 # that commit carries a stable tag vX.Y.Z with the release's major.minor.
 # Patch numbers are free.
 #
@@ -18,7 +18,6 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-WORKFLOWS="$REPO_ROOT/.github/workflows"
 REMOTE="${API_CONTRACT_REMOTE:-https://github.com/poli-page/api-contract.git}"
 
 fail() { echo "check-contract-version: $1" >&2; exit 1; }
@@ -30,18 +29,9 @@ if ! [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]; then
 fi
 release_minor="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
 
-shopt -s nullglob
-workflow_files=("$WORKFLOWS"/*.yml "$WORKFLOWS"/*.yaml)
-shopt -u nullglob
-[ "${#workflow_files[@]}" -gt 0 ] || fail "no workflow found in .github/workflows"
-pins="$(
-    sed -n 's|.*uses: poli-page/api-contract@\([0-9a-f]\{40\}\).*|\1|p' "${workflow_files[@]}" | sort -u
-)"
-[ -n "$pins" ] || fail "no poli-page/api-contract@<sha> pin found in .github/workflows"
-if [ "$(wc -l <<<"$pins" | tr -d ' ')" -ne 1 ]; then
-    fail "the workflows pin different API contract commits: $(tr '\n' ' ' <<<"$pins" | sed 's/ $//'); pin one"
-fi
-contract_sha="$pins"
+# The first line of api-contract.pin: "<40-hex commit> vX.Y.Z", read by every workflow that runs the contract.
+contract_sha="$(sed -n '1s/^\([0-9a-f]\{40\}\) v[0-9][0-9A-Za-z.-]*$/\1/p' "$REPO_ROOT/api-contract.pin" 2>/dev/null || true)"
+[ -n "$contract_sha" ] || fail "api-contract.pin: the first line must be '<40-hex commit> vX.Y.Z'"
 
 tags="$(git ls-remote --tags "$REMOTE")" || fail "cannot list the tags of $REMOTE"
 
