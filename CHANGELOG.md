@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- CI, the integration tests and the Release workflow run the API contract
+  v0.24.0. The contract adds `POST /v1/preview`, `POST /v1/projects/:project/uploads`
+  and a changed `POST /v1/projects/:project/publish`, with the codes
+  `PROJECT_TOO_LARGE`, `UPLOAD_NOT_FOUND`, `UPLOAD_CHECKSUM_MISMATCH` and
+  `UPLOAD_FILE_MISSING`. The SDK does not call these routes, so it adds no
+  method and no error code for them; every case of the contract passes
+  unchanged.
+
 ## [0.19.0] - 2026-12-05
 
 ### Added
