@@ -203,7 +203,12 @@ class AttemptBoundsTest {
                 }
               });
       caller.start();
-      TimeUnit.MILLISECONDS.sleep(100);
+      // Interrupt only once the attempt is in flight: a fixed sleep raced a slow runner.
+      long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+      while (server.requests().isEmpty() && System.nanoTime() < deadline) {
+        TimeUnit.MILLISECONDS.sleep(5);
+      }
+      assertThat(server.requests()).hasSize(1);
       caller.interrupt();
 
       PoliPageException e = result.get(3, TimeUnit.SECONDS);
