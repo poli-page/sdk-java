@@ -209,6 +209,34 @@ class DocumentsTest {
     }
 
     @Test
+    void descriptor_serializes_an_empty_deleteAfter_as_null_with_a_plain_mapper() {
+      DocumentDescriptor d =
+          new DocumentDescriptor(
+              "doc_x",
+              "org",
+              null,
+              null,
+              null,
+              null,
+              "sandbox",
+              null,
+              "A4",
+              null,
+              null,
+              1,
+              1L,
+              "2026-01-01T00:00:00Z",
+              java.util.Map.of(),
+              "https://s3.example/x.pdf",
+              "2026-01-01T00:15:00Z");
+
+      var tree = new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(d);
+
+      assertThat(tree.has("deleteAfter")).isTrue();
+      assertThat(tree.get("deleteAfter").isNull()).isTrue();
+    }
+
+    @Test
     void get_sends_bearer_token_and_no_content_type(WireMockRuntimeInfo wm) {
       stubFor(
           get(urlEqualTo(DOC_PATH))
