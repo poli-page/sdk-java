@@ -26,15 +26,22 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import page.poli.sdk.exception.PoliPageException;
 import page.poli.sdk.exception.PoliPageGoneException;
 import page.poli.sdk.exception.PoliPageNotFoundException;
@@ -99,6 +106,106 @@ class DocumentsTest {
       assertThat(d.documentId()).isEqualTo(DOC_ID);
       assertThat(d.pageCount()).isEqualTo(3);
       assertThat(d.sizeBytes()).isEqualTo(42000L);
+    }
+
+    static Stream<Arguments> retentionFields() {
+      return Stream.of(
+          Arguments.of(
+              "both fields",
+              "\"deleteAfter\":\"2026-12-27T10:00:00.000Z\",\"storage\":\"ephemeral\",",
+              Optional.of(Instant.parse("2026-12-27T10:00:00Z")),
+              "ephemeral"),
+          Arguments.of(
+              "null deleteAfter, permanent storage",
+              "\"deleteAfter\":null,\"storage\":\"permanent\",",
+              Optional.empty(),
+              "permanent"),
+          Arguments.of(
+              "unknown storage kept as is",
+              "\"deleteAfter\":null,\"storage\":\"archival\",",
+              Optional.empty(),
+              "archival"),
+          Arguments.of(
+              "deleteAfter with an offset",
+              "\"deleteAfter\":\"2026-12-27T11:00:00+01:00\",\"storage\":\"ephemeral\",",
+              Optional.of(Instant.parse("2026-12-27T10:00:00Z")),
+              "ephemeral"),
+          Arguments.of("neither field (an older API)", "", Optional.empty(), null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"next week\"", "1798365600000"})
+    void get_with_a_deleteAfter_that_is_not_an_iso_date_time_is_invalid_response(
+        String deleteAfter, WireMockRuntimeInfo wm) {
+      stubFor(
+          get(urlEqualTo(DOC_PATH))
+              .willReturn(
+                  aResponse()
+                      .withStatus(200)
+                      .withHeader("Content-Type", "application/json")
+                      .withBody(
+                          DOC_JSON.replace(
+                              "\"metadata\":{},",
+                              "\"metadata\":{},\"deleteAfter\":" + deleteAfter + ","))));
+
+      assertThatThrownBy(() -> newClient(wm).documents().get(DOC_ID))
+          .isInstanceOfSatisfying(
+              PoliPageException.class,
+              e -> assertThat(e.code()).isEqualTo(PoliPageErrorCode.INVALID_RESPONSE));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("retentionFields")
+    void get_reads_deleteAfter_and_storage(
+        String name,
+        String fields,
+        Optional<Instant> deleteAfter,
+        String storage,
+        WireMockRuntimeInfo wm) {
+      stubFor(
+          get(urlEqualTo(DOC_PATH))
+              .willReturn(
+                  aResponse()
+                      .withStatus(200)
+                      .withHeader("Content-Type", "application/json")
+                      .withBody(
+                          DOC_JSON.replace("\"metadata\":{},", "\"metadata\":{}," + fields))));
+
+      DocumentDescriptor d = newClient(wm).documents().get(DOC_ID);
+
+      assertThat(d.deleteAfter()).isEqualTo(deleteAfter);
+      assertThat(d.storage()).isEqualTo(storage);
+    }
+
+    @Test
+    void descriptor_serializes_deleteAfter_as_an_iso_string_with_a_plain_mapper() {
+      DocumentDescriptor d =
+          new DocumentDescriptor(
+              "doc_x",
+              "org",
+              null,
+              null,
+              null,
+              null,
+              "sandbox",
+              null,
+              "A4",
+              null,
+              null,
+              1,
+              1L,
+              null,
+              "2026-01-01T00:00:00Z",
+              java.util.Map.of(),
+              Optional.of(Instant.parse("2026-12-27T10:00:00Z")),
+              "ephemeral",
+              "https://s3.example/x.pdf",
+              "2026-01-01T00:15:00Z");
+
+      var tree = new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(d);
+
+      assertThat(tree.get("deleteAfter").asText()).isEqualTo("2026-12-27T10:00:00Z");
+      assertThat(tree.get("storage").asText()).isEqualTo("ephemeral");
     }
 
     @Test
@@ -772,6 +879,8 @@ class DocumentsTest {
               "2026-01-01T00:15:00Z");
 
       assertThat(d.sha256()).isNull();
+      assertThat(d.deleteAfter()).isEmpty();
+      assertThat(d.storage()).isNull();
       assertThat(d.sizeBytes()).isEqualTo(1L);
       assertThat(d.createdAt()).isEqualTo("2026-01-01T00:00:00Z");
     }
