@@ -5,6 +5,7 @@ import java.net.http.HttpResponse;
 import page.poli.sdk.exception.PoliPageException;
 import page.poli.sdk.input.RenderInput;
 import page.poli.sdk.model.DocumentDescriptor;
+import page.poli.sdk.model.DocumentPreviewResult;
 
 /**
  * Blocking render facade. Obtain via {@link PoliPageClient#render()}.
@@ -14,6 +15,7 @@ import page.poli.sdk.model.DocumentDescriptor;
  *   <li>{@link #pdfStream(RenderInput)} — same but return an {@link InputStream} so large PDFs
  *       don't have to fit in memory; <strong>caller must close the stream</strong>
  *   <li>{@link #document(RenderInput)} — render, store, return the descriptor (skip download)
+ *   <li>{@link #preview(RenderInput)} — render the HTML preview, store nothing
  * </ul>
  *
  * <p>The {@code /v1/render} POST is retried per the client's policy; the presigned-URL download is
@@ -23,6 +25,7 @@ import page.poli.sdk.model.DocumentDescriptor;
 public final class Render {
 
   private static final String RENDER_PATH = "/v1/render";
+  private static final String PREVIEW_PATH = "/v1/preview";
 
   private final Calls calls;
 
@@ -87,5 +90,20 @@ public final class Render {
   public DocumentDescriptor document(RenderInput input) {
     HttpResponse<byte[]> response = calls.post(RENDER_PATH, input, input.idempotencyKey());
     return calls.json(response, RENDER_PATH, DocumentDescriptor.class);
+  }
+
+  /**
+   * Render the input as an HTML preview and return it with its page count. Nothing is stored and no
+   * PDF is made. The API answers {@code text/html} directly: the SDK reads the body as UTF-8 text
+   * and the page count from the {@code X-Document-Page-Count} header, as {@link
+   * Documents#preview(String)} does.
+   *
+   * @param input the render input — non-null
+   * @return the preview; {@link DocumentPreviewResult#pageCount()} is {@code 0} if the header was
+   *     missing or malformed
+   * @throws PoliPageException on any non-2xx response after retries, or transport failure
+   */
+  public DocumentPreviewResult preview(RenderInput input) {
+    return Calls.preview(calls.post(PREVIEW_PATH, input, input.idempotencyKey()));
   }
 }

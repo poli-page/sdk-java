@@ -7,14 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `client.auth().whoami()` (and `client.authAsync().whoami()`): the identity of
+  the API key, from `GET /v1/me`: how it authenticates (`IdentityAuth`), the
+  key (`IdentityKey`) and its organization (`IdentityOrg`), as an `Identity`.
+  The API's `user` field is not returned.
+- `client.render().preview(input)` (and `client.renderAsync().preview(input)`):
+  render the HTML preview of an input and its page count, from `POST
+  /v1/preview`, without storing a document. It returns the same
+  `DocumentPreviewResult` as `documents().preview(id)`.
+
 ### Changed
 
 - CI, the integration tests and the Release workflow run the API contract
   v0.25.0. The contract adds SDK cases for `GET /v1/me` (`auth.whoami`) and
   `POST /v1/preview` (`render.preview`), with the normalization `N-IDENTITY`,
-  and no new error code. The SDK does not expose these two methods yet: the 18
-  cases that call them are in `src/test/resources/contract-skip.json` with the
-  reason, and every other case of the contract passes unchanged.
+  and no new error code. The SDK passes all of them: `contract-skip.json` is
+  empty again.
 - CI, the integration tests and the Release workflow run the API contract
   v0.24.0. The contract adds `POST /v1/preview`, `POST /v1/projects/:project/uploads`
   and a changed `POST /v1/projects/:project/publish`, with the codes

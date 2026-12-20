@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.jspecify.annotations.Nullable;
@@ -17,6 +18,7 @@ import page.poli.sdk.internal.Json;
 import page.poli.sdk.internal.RetryLoop;
 import page.poli.sdk.internal.Transport;
 import page.poli.sdk.internal.Urls;
+import page.poli.sdk.model.DocumentPreviewResult;
 
 /**
  * What the four facades share: one API call through the retry loop, the presigned download, reading
@@ -26,6 +28,7 @@ import page.poli.sdk.internal.Urls;
 final class Calls {
 
   private static final String REQUEST_ID_HEADER = "x-request-id";
+  private static final String PAGE_COUNT_HEADER = "X-Document-Page-Count";
 
   private final Transport transport;
   private final ObjectMapper mapper;
@@ -123,6 +126,28 @@ final class Calls {
       throw failed(invalidResponse(response, wrongShape(path, type), null));
     }
     return value;
+  }
+
+  /**
+   * Read a 2xx HTML preview: the body as UTF-8 text and the {@code X-Document-Page-Count} header,
+   * {@code 0} when the header is missing or malformed.
+   */
+  static DocumentPreviewResult preview(HttpResponse<byte[]> response) {
+    String html = new String(response.body(), StandardCharsets.UTF_8);
+    String header = response.headers().firstValue(PAGE_COUNT_HEADER).orElse(null);
+    return new DocumentPreviewResult(html, parsePageCount(header));
+  }
+
+  private static int parsePageCount(@Nullable String headerValue) {
+    if (headerValue == null) {
+      return 0;
+    }
+    try {
+      int n = Integer.parseInt(headerValue.trim());
+      return n >= 0 ? n : 0;
+    } catch (NumberFormatException e) {
+      return 0;
+    }
   }
 
   private static String wrongShape(String path, Class<?> type) {

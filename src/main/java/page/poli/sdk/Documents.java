@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import org.jspecify.annotations.Nullable;
 import page.poli.sdk.exception.PoliPageDownloadException;
 import page.poli.sdk.exception.PoliPageException;
 import page.poli.sdk.model.DocumentDescriptor;
@@ -39,7 +38,6 @@ import page.poli.sdk.model.VerifyResult;
 public final class Documents {
 
   private static final String DOCUMENTS_PATH = "/v1/documents/";
-  private static final String PAGE_COUNT_HEADER = "X-Document-Page-Count";
 
   private final Calls calls;
 
@@ -72,10 +70,7 @@ public final class Documents {
    */
   public DocumentPreviewResult preview(String id) {
     String path = DOCUMENTS_PATH + encode(id) + "/preview";
-    HttpResponse<byte[]> response = calls.send("GET", path);
-    String html = new String(response.body(), StandardCharsets.UTF_8);
-    int pageCount = parsePageCount(header(response, PAGE_COUNT_HEADER));
-    return new DocumentPreviewResult(html, pageCount);
+    return Calls.preview(calls.send("GET", path));
   }
 
   /**
@@ -226,22 +221,6 @@ public final class Documents {
    */
   private static String encode(String segment) {
     return URLEncoder.encode(segment, StandardCharsets.UTF_8).replace("+", "%20");
-  }
-
-  private static int parsePageCount(@Nullable String headerValue) {
-    if (headerValue == null) {
-      return 0;
-    }
-    try {
-      int n = Integer.parseInt(headerValue.trim());
-      return n >= 0 ? n : 0;
-    } catch (NumberFormatException e) {
-      return 0;
-    }
-  }
-
-  private static @Nullable String header(HttpResponse<?> response, String name) {
-    return response.headers().firstValue(name).orElse(null);
   }
 
   /**

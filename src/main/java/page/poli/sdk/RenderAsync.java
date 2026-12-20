@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import page.poli.sdk.input.RenderInput;
 import page.poli.sdk.model.DocumentDescriptor;
+import page.poli.sdk.model.DocumentPreviewResult;
 
 /**
  * Asynchronous counterpart of {@link Render}. Obtain via {@link PoliPageClient#renderAsync()}.
@@ -26,6 +27,7 @@ import page.poli.sdk.model.DocumentDescriptor;
 public final class RenderAsync {
 
   private static final String RENDER_PATH = "/v1/render";
+  private static final String PREVIEW_PATH = "/v1/preview";
 
   private final Calls calls;
 
@@ -71,5 +73,17 @@ public final class RenderAsync {
         .map(
             calls.postAsync(RENDER_PATH, input, input.idempotencyKey()),
             response -> calls.json(response, RENDER_PATH, DocumentDescriptor.class));
+  }
+
+  /**
+   * Async variant of {@link Render#preview(RenderInput)}.
+   *
+   * @param input the render input — non-null
+   * @return a future of the HTML preview and its page count
+   */
+  public CompletableFuture<DocumentPreviewResult> preview(RenderInput input) {
+    return calls
+        .futures()
+        .map(calls.postAsync(PREVIEW_PATH, input, input.idempotencyKey()), Calls::preview);
   }
 }

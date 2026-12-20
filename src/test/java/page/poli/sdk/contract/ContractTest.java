@@ -110,7 +110,6 @@ class ContractTest {
           "N-DELETE-NULL",
           "N-THUMBS-ARRAY",
           "N-PREVIEW",
-          // Listed so the contract file reads; no case runs it: auth.whoami is in the skip list.
           "N-IDENTITY",
           "N-DESCRIPTOR",
           "N-PROOF",
@@ -785,6 +784,13 @@ class ContractTest {
           }
         };
       }
+      case "render.preview" -> {
+        RenderInput input = renderInput(args);
+        return () -> preview(client.render().preview(input));
+      }
+      case "auth.whoami" -> {
+        return () -> JSON.valueToTree(client.auth().whoami()); // N-IDENTITY
+      }
       case "documents.get" -> {
         String id = documentId(args, 1);
         return () -> descriptor(client.documents().get(id));
@@ -842,6 +848,15 @@ class ContractTest {
             return bytes(pdf.readAllBytes());
           }
         };
+      }
+      case "render.preview" -> {
+        RenderInput input = renderInput(args);
+        return () -> preview(await(client.renderAsync().preview(input), pending, stopRequested));
+      }
+      case "auth.whoami" ->
+      // N-IDENTITY
+      {
+        return () -> JSON.valueToTree(await(client.authAsync().whoami(), pending, stopRequested));
       }
       case "documents.get" -> {
         String id = documentId(args, 1);
