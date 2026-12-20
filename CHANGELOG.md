@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - CI, the integration tests and the Release workflow run the API contract
+  v0.25.0. The contract adds SDK cases for `GET /v1/me` (`auth.whoami`) and
+  `POST /v1/preview` (`render.preview`), with the normalization `N-IDENTITY`,
+  and no new error code. The SDK does not expose these two methods yet: the 18
+  cases that call them are in `src/test/resources/contract-skip.json` with the
+  reason, and every other case of the contract passes unchanged.
+- CI, the integration tests and the Release workflow run the API contract
   v0.24.0. The contract adds `POST /v1/preview`, `POST /v1/projects/:project/uploads`
   and a changed `POST /v1/projects/:project/publish`, with the codes
   `PROJECT_TOO_LARGE`, `UPLOAD_NOT_FOUND`, `UPLOAD_CHECKSUM_MISMATCH` and

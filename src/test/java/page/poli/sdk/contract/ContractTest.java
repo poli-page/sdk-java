@@ -110,6 +110,8 @@ class ContractTest {
           "N-DELETE-NULL",
           "N-THUMBS-ARRAY",
           "N-PREVIEW",
+          // Listed so the contract file reads; no case runs it: auth.whoami is in the skip list.
+          "N-IDENTITY",
           "N-DESCRIPTOR",
           "N-PROOF",
           "N-VERIFY",
