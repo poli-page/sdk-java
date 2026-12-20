@@ -18,9 +18,9 @@ import page.poli.sdk.model.DocumentPreviewResult;
  *   <li>{@link #preview(RenderInput)} — render the HTML preview, store nothing
  * </ul>
  *
- * <p>The {@code /v1/render} POST is retried per the client's policy; the presigned-URL download is
- * not. Interrupting the calling thread ends the call with {@code aborted}, during an attempt, a
- * retry wait or the download.
+ * <p>The {@code /v1/render} and {@code /v1/preview} POSTs are retried per the client's policy; the
+ * presigned-URL download is not. Interrupting the calling thread ends the call with {@code
+ * aborted}, during an attempt, a retry wait or the download.
  */
 public final class Render {
 

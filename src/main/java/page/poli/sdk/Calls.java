@@ -21,9 +21,9 @@ import page.poli.sdk.internal.Urls;
 import page.poli.sdk.model.DocumentPreviewResult;
 
 /**
- * What the four facades share: one API call through the retry loop, the presigned download, reading
- * a 2xx JSON body, and the futures the async facades return. Every error a call ends with fires
- * {@code onError} once, where it is raised.
+ * What the facades share: one API call through the retry loop, the presigned download, reading a
+ * 2xx JSON body, reading the HTML preview, and the futures the async facades return. Every error a
+ * call ends with fires {@code onError} once, where it is raised.
  */
 final class Calls {
 

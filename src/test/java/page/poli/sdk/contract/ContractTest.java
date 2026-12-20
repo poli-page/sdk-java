@@ -853,10 +853,10 @@ class ContractTest {
         RenderInput input = renderInput(args);
         return () -> preview(await(client.renderAsync().preview(input), pending, stopRequested));
       }
-      case "auth.whoami" ->
-      // N-IDENTITY
-      {
-        return () -> JSON.valueToTree(await(client.authAsync().whoami(), pending, stopRequested));
+      case "auth.whoami" -> {
+        return () ->
+            JSON.valueToTree(
+                await(client.authAsync().whoami(), pending, stopRequested)); // N-IDENTITY
       }
       case "documents.get" -> {
         String id = documentId(args, 1);

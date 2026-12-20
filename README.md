@@ -197,6 +197,8 @@ The blocking surface (`client.render()`, `client.documents()`, `client.auth()`) 
 | `client.render().pdf(input)`                                 | `byte[]`                               | Render a PDF, return bytes |
 | `client.render().pdfStream(input)`                           | `InputStream`                          | Render and stream the response |
 | `client.render().document(input)`                            | `DocumentDescriptor`                   | Render and return descriptor (skip auto-download) |
+| `client.render().preview(input)`                             | `DocumentPreviewResult`                | Render the HTML preview and page count, store nothing |
+| `client.auth().whoami()`                                     | `Identity`                             | The key, its auth mode and organization (`GET /v1/me`) |
 | `client.documents().get(id)`                                 | `DocumentDescriptor`                   | Retrieve a stored document |
 | `client.documents().preview(id)`                             | `DocumentPreviewResult`                | Stored document's paginated HTML |
 | `client.documents().thumbnails(id[, options])`               | `List<Thumbnail>`                      | Page thumbnails (JPEG/WebP/PNG, base64) |
