@@ -30,7 +30,7 @@ PoliPageClient client = PoliPageClient.builder()
 
 ## Idempotency
 
-Every `POST /v1/render` and `POST /v1/documents/{id}/thumbnails` request includes an `Idempotency-Key` header — a UUID v4 generated once per call and sent unchanged on each of its retries. `GET`, `DELETE` and the presigned-URL download carry none.
+Every `POST /v1/render`, `POST /v1/preview` and `POST /v1/documents/{id}/thumbnails` request includes an `Idempotency-Key` header — a UUID v4 generated once per call and sent unchanged on each of its retries. `GET`, `DELETE` and the presigned-URL download carry none.
 
 The API does not deduplicate on this key, and every `POST /v1/render` stores a new document. A retried render can therefore store a second document when the first attempt was stored but its answer was lost: a 5xx raised after the document was stored, a `timeout` that fired while the API was still rendering, a `network_error` after the request reached the API, or a 2xx answer cut mid-body. A `503 PUBLISH_IN_PROGRESS` is raised before any render work, so retrying it never duplicates. If a duplicate document is a problem for you, set `maxRetries(0)` and decide yourself when to render again.
 

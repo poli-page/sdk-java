@@ -7,7 +7,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import org.jspecify.annotations.Nullable;
 import page.poli.sdk.model.DocumentDescriptor;
 import page.poli.sdk.model.DocumentPreviewResult;
 import page.poli.sdk.model.DocumentProofResult;
@@ -30,7 +29,6 @@ import page.poli.sdk.model.VerifyResult;
 public final class DocumentsAsync {
 
   private static final String DOCUMENTS_PATH = "/v1/documents/";
-  private static final String PAGE_COUNT_HEADER = "X-Document-Page-Count";
 
   private final Calls calls;
 
@@ -51,15 +49,7 @@ public final class DocumentsAsync {
   /** Async variant of {@link Documents#preview(String)}. */
   public CompletableFuture<DocumentPreviewResult> preview(String id) {
     String path = DOCUMENTS_PATH + encode(id) + "/preview";
-    return calls
-        .futures()
-        .map(
-            calls.sendAsync("GET", path),
-            response -> {
-              String html = new String(response.body(), StandardCharsets.UTF_8);
-              String count = response.headers().firstValue(PAGE_COUNT_HEADER).orElse(null);
-              return new DocumentPreviewResult(html, parsePageCount(count));
-            });
+    return calls.futures().map(calls.sendAsync("GET", path), Calls::preview);
   }
 
   /**
@@ -140,18 +130,6 @@ public final class DocumentsAsync {
 
   private static String encode(String segment) {
     return URLEncoder.encode(segment, StandardCharsets.UTF_8).replace("+", "%20");
-  }
-
-  private static int parsePageCount(@Nullable String headerValue) {
-    if (headerValue == null) {
-      return 0;
-    }
-    try {
-      int n = Integer.parseInt(headerValue.trim());
-      return n >= 0 ? n : 0;
-    } catch (NumberFormatException e) {
-      return 0;
-    }
   }
 
   /** Wire envelope: {@code {"thumbnails": [...]}}. */

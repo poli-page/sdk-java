@@ -88,6 +88,10 @@ byte[] pdf = client.render().pdf(RenderInput.builder()
 
 To preview a template or render inline HTML while you design it, use the playground: https://play.poli.page. The API and this SDK render published templates only.
 
+To get the HTML of a published template and its page count without storing a document, use `render().preview(input)` (`POST /v1/preview`); it returns the same `DocumentPreviewResult` as `documents().preview(id)`.
+
+To check which key and organization a client acts as, call `client.auth().whoami()` (`GET /v1/me`): it returns an `Identity` with `auth()`, `key()` and `org()`.
+
 ### Async
 
 `client.renderAsync()` exposes the same methods, each returning a `CompletableFuture`:
@@ -186,13 +190,15 @@ Standard and service keys share this one format. Pass the key with `PoliPageClie
 
 ## Methods
 
-The blocking surface (`client.render()`, `client.documents()`) and the async surface (`client.renderAsync()`, `client.documentsAsync()`) expose the same methods. Async variants wrap the return type in `CompletableFuture<T>`.
+The blocking surface (`client.render()`, `client.documents()`, `client.auth()`) and the async surface (`client.renderAsync()`, `client.documentsAsync()`, `client.authAsync()`) expose the same methods. Async variants wrap the return type in `CompletableFuture<T>`.
 
 | Method                                                       | Returns                                | Description |
 | ------------------------------------------------------------ | -------------------------------------- | ----------- |
 | `client.render().pdf(input)`                                 | `byte[]`                               | Render a PDF, return bytes |
 | `client.render().pdfStream(input)`                           | `InputStream`                          | Render and stream the response |
 | `client.render().document(input)`                            | `DocumentDescriptor`                   | Render and return descriptor (skip auto-download) |
+| `client.render().preview(input)`                             | `DocumentPreviewResult`                | Render the HTML preview and page count, store nothing |
+| `client.auth().whoami()`                                     | `Identity`                             | The key, its auth mode and organization (`GET /v1/me`) |
 | `client.documents().get(id)`                                 | `DocumentDescriptor`                   | Retrieve a stored document |
 | `client.documents().preview(id)`                             | `DocumentPreviewResult`                | Stored document's paginated HTML |
 | `client.documents().thumbnails(id[, options])`               | `List<Thumbnail>`                      | Page thumbnails (JPEG/WebP/PNG, base64) |

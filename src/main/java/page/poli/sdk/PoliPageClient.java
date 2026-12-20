@@ -42,8 +42,9 @@ import page.poli.sdk.internal.Transport;
  * Entry point of the Poli Page SDK for Java.
  *
  * <p>Construct with {@link #builder()}, then access the blocking facade via {@code client.render()}
- * / {@code client.documents()} or the {@link java.util.concurrent.CompletableFuture}-based async
- * facade via {@code client.renderAsync()} / {@code client.documentsAsync()}.
+ * / {@code client.documents()} / {@code client.auth()} or the {@link
+ * java.util.concurrent.CompletableFuture}-based async facade via {@code client.renderAsync()} /
+ * {@code client.documentsAsync()} / {@code client.authAsync()}.
  *
  * <p>Instances are immutable and thread-safe. One {@code PoliPageClient} owns a single {@code
  * java.net.http.HttpClient} connection pool; reuse one instance per application rather than
@@ -73,6 +74,8 @@ public final class PoliPageClient {
   private final Documents documents;
   private final RenderAsync renderAsync;
   private final DocumentsAsync documentsAsync;
+  private final Auth auth;
+  private final AuthAsync authAsync;
 
   private PoliPageClient(PoliPageClientOptions options, Calls calls) {
     this.options = options;
@@ -81,6 +84,8 @@ public final class PoliPageClient {
     this.documents = new Documents(calls);
     this.renderAsync = new RenderAsync(calls);
     this.documentsAsync = new DocumentsAsync(calls);
+    this.auth = new Auth(calls);
+    this.authAsync = new AuthAsync(calls);
   }
 
   /**
@@ -133,6 +138,25 @@ public final class PoliPageClient {
    */
   public DocumentsAsync documentsAsync() {
     return documentsAsync;
+  }
+
+  /**
+   * Returns the blocking auth facade ({@code whoami}). Cached for the lifetime of the client.
+   *
+   * @return the (cached) blocking auth facade
+   */
+  public Auth auth() {
+    return auth;
+  }
+
+  /**
+   * Returns the asynchronous auth facade. Same methods as {@link #auth()} but each returns a {@link
+   * java.util.concurrent.CompletableFuture}. Cached for the lifetime of the client.
+   *
+   * @return the (cached) async auth facade
+   */
+  public AuthAsync authAsync() {
+    return authAsync;
   }
 
   /**
