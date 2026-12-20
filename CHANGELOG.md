@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `DocumentDescriptor.deleteAfter()` (an `Optional<Instant>`, empty for a
+  permanent document) and `DocumentDescriptor.storage()` (`"ephemeral"`,
+  `"permanent"`, or any other value the API sends, unchanged), on the
+  descriptor of `render().document(...)` and `documents().get(id)`. Both are
+  empty / `null` when the API does not send them. The SDK never compares
+  `deleteAfter` with its own clock: a deleted document is the API's `410
+  DOCUMENT_GONE`. An ephemeral document is deleted at `deleteAfter`: download
+  the PDF right after the render when you need it. The descriptor's previous
+  constructors keep working, with an empty `deleteAfter` and a `null`
+  `storage`.
 - `client.auth().whoami()` (and `client.authAsync().whoami()`): the identity of
   the API key, from `GET /v1/me`: how it authenticates (`IdentityAuth`), the
   key (`IdentityKey`) and its organization (`IdentityOrg`), as an `Identity`.
@@ -20,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- CI, the integration tests and the Release workflow run the API contract
+  v0.26.0-dev.1, whose document descriptor carries `deleteAfter` and
+  `storage`.
 - CI, the integration tests and the Release workflow run the API contract
   v0.25.0. The contract adds SDK cases for `GET /v1/me` (`auth.whoami`) and
   `POST /v1/preview` (`render.preview`), with the normalization `N-IDENTITY`,

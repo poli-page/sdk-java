@@ -45,6 +45,17 @@ URL url = URI.create(doc.presignedPdfUrl()).toURL();
 
 `presignedPdfUrl` has a 15-minute TTL. If it expires, call `client.documents().get(documentId)` to refresh.
 
+### How long the document is kept
+
+`storage()` says how the document is stored: `"ephemeral"` or `"permanent"` (an open set: the SDK returns any other value as the API sends it, and `null` from an API older than 0.26). `deleteAfter()` is when the document is deleted, an `Optional<Instant>`: empty for a permanent document.
+
+An ephemeral document is deleted at `deleteAfter`. An application that needs the PDF downloads it right after the render, for example with `client.documents().downloadPdf(doc)`, rather than keeping only the `documentId`. Once the document is deleted, `documents().get(id)` throws `PoliPageGoneException` (`410 DOCUMENT_GONE`). The SDK never compares `deleteAfter` with its own clock: the API decides when the document is gone.
+
+```java
+DocumentDescriptor doc = client.render().document(input);
+doc.deleteAfter().ifPresent(at -> log.info("{} is deleted at {}", doc.documentId(), at));
+```
+
 ## Example
 
 ```java
