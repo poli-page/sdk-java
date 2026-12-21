@@ -1,6 +1,7 @@
 package page.poli.sdk.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -73,5 +74,47 @@ class CallFutureTest {
     assertThat(call.complete("done")).isTrue();
     assertThat(call.cancel(true)).isFalse();
     assertThat(call.isAborted()).isFalse();
+  }
+
+  /**
+   * A failure claimed below a nested call (its onError running) wins over a cancel of the outer
+   * call: no second onError, and the call completes with that failure.
+   */
+  @Test
+  void a_cancel_loses_to_a_failure_settling_below_a_nested_call() {
+    SettleOnce<String> attempt = new SettleOnce<>();
+    List<Throwable> errors = new CopyOnWriteArrayList<>();
+    Futures futures = new Futures(new Hooks(null, null, null, errors::add));
+    CallFuture<String> call = futures.map(futures.map(attempt, v -> v), v -> v);
+    RuntimeException failure = new RuntimeException("404");
+    assertThat(attempt.claim()).isTrue();
+
+    assertThat(call.cancel(true)).isFalse();
+    attempt.completeClaimed(failure);
+
+    assertThat(errors).isEmpty();
+    assertThat(call.isCancelled()).isFalse();
+    assertThatThrownBy(call::join).cause().isSameAs(failure);
+  }
+
+  @Test
+  void a_cancel_of_a_nested_call_cancels_the_attempt_and_fires_on_error_once() {
+    SettleOnce<String> attempt = new SettleOnce<>();
+    List<Throwable> errors = new CopyOnWriteArrayList<>();
+    Futures futures = new Futures(new Hooks(null, null, null, errors::add));
+    CallFuture<String> inner = futures.map(attempt, v -> v);
+    CallFuture<String> call = futures.map(inner, v -> v);
+
+    assertThat(call.cancel(true)).isTrue();
+
+    assertThat(attempt.isCancelled()).isTrue();
+    assertThat(inner.isCancelled()).isTrue();
+    assertThat(call.isCancelled()).isTrue();
+    assertThat(attempt.complete("late")).isFalse();
+    assertThat(errors)
+        .singleElement()
+        .isInstanceOfSatisfying(
+            PoliPageException.class,
+            e -> assertThat(e.code()).isEqualTo(PoliPageErrorCode.ABORTED));
   }
 }

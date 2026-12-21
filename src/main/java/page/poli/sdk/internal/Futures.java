@@ -51,7 +51,7 @@ public final class Futures {
   public <T, R> CallFuture<R> map(
       CompletableFuture<T> upstream, BiFunction<? super T, CallFuture<R>, ? extends R> fn) {
     CallFuture<R> result = new CallFuture<>(hooks);
-    result.onAbort(() -> cancelStage(upstream));
+    result.stage(upstream);
     upstream.whenComplete(
         (value, error) -> {
           if (error != null) {
@@ -77,14 +77,14 @@ public final class Futures {
   public <T, R> CallFuture<R> compose(
       CompletableFuture<T> upstream, Function<? super T, CompletableFuture<R>> fn) {
     CallFuture<R> result = new CallFuture<>(hooks);
-    result.onAbort(() -> cancelStage(upstream));
+    result.stage(upstream);
     upstream.whenComplete(
         (value, error) -> {
           if (error != null) {
             result.completeExceptionally(RetryLoop.unwrap(error));
             return;
           }
-          if (result.isDone()) {
+          if (result.isDone() || result.isAborted()) {
             discard(value);
             return;
           }
@@ -95,7 +95,7 @@ public final class Futures {
             result.completeExceptionally(t);
             return;
           }
-          result.onAbort(() -> cancelStage(next));
+          result.stage(next);
           next.whenComplete(
               (second, secondError) -> {
                 if (secondError != null) {
@@ -119,15 +119,6 @@ public final class Futures {
     }
     if (!result.complete(mapped)) {
       discard(mapped);
-    }
-  }
-
-  /** Cancel a stage of an aborted call; a nested call's own future does not report it again. */
-  private static void cancelStage(CompletableFuture<?> stage) {
-    if (stage instanceof CallFuture<?> call) {
-      call.abortQuietly();
-    } else {
-      stage.cancel(true);
     }
   }
 

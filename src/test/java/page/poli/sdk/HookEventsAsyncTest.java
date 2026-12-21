@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import page.poli.sdk.exception.PoliPageException;
 
@@ -125,5 +127,46 @@ class HookEventsAsyncTest {
             PoliPageException.class,
             e -> assertThat(e.code()).isEqualTo(PoliPageErrorCode.ABORTED));
     assertThat(errors).as("once").containsExactlyElementsOf(seenOnCompletion);
+  }
+
+  @Test
+  void a_cancel_while_a_failure_fires_on_error_loses_to_that_failure(WireMockRuntimeInfo wm)
+      throws InterruptedException {
+    stubFor(get(urlEqualTo(DOC_PATH)).willReturn(aResponse().withStatus(404)));
+    List<Throwable> errors = new CopyOnWriteArrayList<>();
+    CountDownLatch inHook = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+    PoliPageClient client =
+        PoliPageClient.builder()
+            .apiKey("pp_sandbox_x")
+            .baseUrl(URI.create(wm.getHttpBaseUrl()))
+            .maxRetries(0)
+            .onError(
+                e -> {
+                  errors.add(e);
+                  inHook.countDown();
+                  try {
+                    release.await(5, TimeUnit.SECONDS);
+                  } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                  }
+                })
+            .build();
+    CompletableFuture<?> call = client.documentsAsync().get("doc_x");
+    assertThat(inHook.await(5, TimeUnit.SECONDS)).as("the 404 fires onError").isTrue();
+
+    assertThat(call.cancel(true)).as("the failure already settling wins").isFalse();
+    release.countDown();
+
+    assertThatThrownBy(call::join)
+        .cause()
+        .isInstanceOfSatisfying(
+            PoliPageException.class, e -> assertThat(e.statusCode()).isEqualTo(404));
+    assertThat(errors)
+        .as("onError fired once, with the 404")
+        .singleElement()
+        .isInstanceOfSatisfying(
+            PoliPageException.class, e -> assertThat(e.statusCode()).isEqualTo(404));
+    assertThat(call.isCancelled()).isFalse();
   }
 }

@@ -50,7 +50,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An async call that fails or is cancelled fires `onError` before its future
   completes, so code that reads what `onError` recorded right after `join()`
-  (or in `whenComplete`) sees the error. `onError` still fires once per call.
+  (or in `whenComplete`) sees the error. `onError` still fires once per call:
+  a `cancel` that arrives while a failure's `onError` runs loses to that
+  failure (it returns `false`, and the future completes with the failure).
 
 ## [0.19.0] - 2026-12-05
 
