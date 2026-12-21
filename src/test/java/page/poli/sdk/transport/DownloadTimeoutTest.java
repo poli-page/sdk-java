@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -82,6 +83,28 @@ class DownloadTimeoutTest {
 
       assertThat(errors).hasSize(2);
       assertThat(server.requests()).as("never retried").hasSize(4);
+    }
+  }
+
+  @Test
+  void async_pdf_fires_on_error_before_its_future_completes() {
+    try (MockServer server = serve(List.of(descriptor(), fixed(drip())))) {
+      List<Throwable> errors = new CopyOnWriteArrayList<>();
+      PoliPageClient sdk = client(server).requestTimeout(TIMEOUT).onError(errors::add).build();
+      List<Throwable> seenOnCompletion = new CopyOnWriteArrayList<>();
+
+      CompletableFuture<byte[]> pdf =
+          sdk.renderAsync()
+              .pdf(input())
+              .whenComplete((bytes, error) -> seenOnCompletion.addAll(errors));
+
+      assertThatThrownBy(pdf::join)
+          .cause()
+          .isInstanceOfSatisfying(PoliPageException.class, isTimeout());
+      assertThat(seenOnCompletion).as("onError had fired").hasSize(1);
+      assertThat(seenOnCompletion.get(0))
+          .isInstanceOfSatisfying(PoliPageException.class, isTimeout());
+      assertThat(errors).as("once").hasSize(1);
     }
   }
 

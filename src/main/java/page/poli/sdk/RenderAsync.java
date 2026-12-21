@@ -22,7 +22,9 @@ import page.poli.sdk.model.DocumentPreviewResult;
  * the retry wait or the download is cancelled, and no further request is sent. {@code get()} and
  * {@code join()} then throw a {@code CancellationException} whose {@code getCause()} is the SDK's
  * {@code aborted} {@link page.poli.sdk.exception.PoliPageException} ({@code Request was aborted}),
- * and {@code onError} fires once with it.
+ * and {@code onError} fires once with it. A cancel that lands while the call's own failure is
+ * already being reported (its {@code onError} running) returns {@code false}, and the future
+ * completes with that failure.
  */
 public final class RenderAsync {
 

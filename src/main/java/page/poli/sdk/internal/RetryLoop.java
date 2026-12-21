@@ -192,7 +192,7 @@ public final class RetryLoop {
 
   private final class AsyncCall {
 
-    final CompletableFuture<HttpResponse<byte[]>> result = new CompletableFuture<>();
+    final SettleOnce<HttpResponse<byte[]>> result = new SettleOnce<>();
     private final Attempt call;
     private final String method;
     private final URI url;
@@ -240,9 +240,7 @@ public final class RetryLoop {
       try {
         exchange = call.send(capture);
       } catch (RuntimeException e) {
-        if (result.completeExceptionally(e)) {
-          hooks.error(e);
-        }
+        fail(e);
         return;
       }
       track(exchange);
@@ -272,21 +270,22 @@ public final class RetryLoop {
         return;
       }
       if (outcome instanceof Crash crash) {
-        if (result.completeExceptionally(crash.error())) {
-          hooks.error(crash.error());
-        }
+        fail(crash.error());
         return;
       }
       Failure failure = (Failure) outcome;
       if (!failure.error().isRetryable() || attempt > maxRetries) {
-        if (result.completeExceptionally(failure.error())) {
-          hooks.error(failure.error());
-        }
+        fail(failure.error());
         return;
       }
       Duration delay = delayBefore(attempt, failure);
       hooks.retry(new RetryEvent(attempt + 1, delay, failure.status(), failure.reason()));
       waitThen(System.nanoTime() + Timers.saturatedNanos(delay), () -> attempt(attempt + 1));
+    }
+
+    /** Fail the call, firing {@code onError} before the future completes, unless a cancel won. */
+    private void fail(Throwable error) {
+      result.failReported(error, () -> hooks.error(error));
     }
 
     /** Run {@code next} once the monotonic clock reaches {@code end}, never earlier. */
