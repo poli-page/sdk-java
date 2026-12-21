@@ -17,6 +17,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import page.poli.sdk.exception.PoliPageException;
 
 @WireMockTest
@@ -129,10 +131,12 @@ class HookEventsAsyncTest {
     assertThat(errors).as("once").containsExactlyElementsOf(seenOnCompletion);
   }
 
-  @Test
-  void a_cancel_while_a_failure_fires_on_error_loses_to_that_failure(WireMockRuntimeInfo wm)
-      throws InterruptedException {
-    stubFor(get(urlEqualTo(DOC_PATH)).willReturn(aResponse().withStatus(404)));
+  /** A 404 fails in the retry loop; a 2xx body that is not JSON fails in the parsing step. */
+  @ParameterizedTest(name = "HTTP {0}")
+  @CsvSource({"404, ''", "200, <html>captive portal</html>"})
+  void a_cancel_while_a_failure_fires_on_error_loses_to_that_failure(
+      int status, String body, WireMockRuntimeInfo wm) throws InterruptedException {
+    stubFor(get(urlEqualTo(DOC_PATH)).willReturn(aResponse().withStatus(status).withBody(body)));
     List<Throwable> errors = new CopyOnWriteArrayList<>();
     CountDownLatch inHook = new CountDownLatch(1);
     CountDownLatch release = new CountDownLatch(1);
@@ -153,7 +157,7 @@ class HookEventsAsyncTest {
                 })
             .build();
     CompletableFuture<?> call = client.documentsAsync().get("doc_x");
-    assertThat(inHook.await(5, TimeUnit.SECONDS)).as("the 404 fires onError").isTrue();
+    assertThat(inHook.await(5, TimeUnit.SECONDS)).as("the failure fires onError").isTrue();
 
     assertThat(call.cancel(true)).as("the failure already settling wins").isFalse();
     release.countDown();
@@ -161,12 +165,12 @@ class HookEventsAsyncTest {
     assertThatThrownBy(call::join)
         .cause()
         .isInstanceOfSatisfying(
-            PoliPageException.class, e -> assertThat(e.statusCode()).isEqualTo(404));
+            PoliPageException.class, e -> assertThat(e.statusCode()).isEqualTo(status));
     assertThat(errors)
-        .as("onError fired once, with the 404")
+        .as("onError fired once, with the call's failure")
         .singleElement()
         .isInstanceOfSatisfying(
-            PoliPageException.class, e -> assertThat(e.statusCode()).isEqualTo(404));
+            PoliPageException.class, e -> assertThat(e.statusCode()).isEqualTo(status));
     assertThat(call.isCancelled()).isFalse();
   }
 }

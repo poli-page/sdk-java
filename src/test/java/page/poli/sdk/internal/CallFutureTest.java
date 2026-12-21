@@ -117,4 +117,57 @@ class CallFutureTest {
             PoliPageException.class,
             e -> assertThat(e.code()).isEqualTo(PoliPageErrorCode.ABORTED));
   }
+
+  /**
+   * A map step that fails reports through onError before it throws. A cancel that lands while that
+   * onError runs loses to the step's failure, as it does to a failure settling below.
+   */
+  @Test
+  void a_cancel_while_a_failing_step_fires_on_error_loses_to_that_failure() {
+    List<Throwable> errors = new CopyOnWriteArrayList<>();
+    List<Boolean> cancelledInHook = new CopyOnWriteArrayList<>();
+    AtomicReference<CallFuture<String>> call = new AtomicReference<>();
+    Hooks hooks =
+        new Hooks(
+            null,
+            null,
+            null,
+            e -> {
+              errors.add(e);
+              cancelledInHook.add(call.get().cancel(true));
+            });
+    CompletableFuture<String> upstream = new CompletableFuture<>();
+    RuntimeException failure = new RuntimeException("not JSON");
+    call.set(
+        new Futures(hooks)
+            .map(
+                upstream,
+                value -> {
+                  hooks.error(failure);
+                  throw failure;
+                }));
+
+    upstream.complete("body");
+
+    assertThat(cancelledInHook).containsExactly(false);
+    assertThat(errors).containsExactly(failure);
+    assertThat(call.get().isCancelled()).isFalse();
+    assertThatThrownBy(call.get()::join).cause().isSameAs(failure);
+  }
+
+  /**
+   * A stage that already failed holds the call's outcome on its way up, its onError fired: a cancel
+   * in that window loses to it.
+   */
+  @Test
+  void a_cancel_loses_to_a_stage_that_already_failed() {
+    List<Throwable> errors = new CopyOnWriteArrayList<>();
+    CallFuture<String> call = new CallFuture<>(new Hooks(null, null, null, errors::add));
+    call.stage(CompletableFuture.failedFuture(new RuntimeException("404")));
+
+    assertThat(call.cancel(true)).isFalse();
+
+    assertThat(errors).isEmpty();
+    assertThat(call.isAborted()).isFalse();
+  }
 }

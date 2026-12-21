@@ -28,6 +28,11 @@ class SettleOnce<T> extends CompletableFuture<T> {
     super.completeExceptionally(error);
   }
 
+  /** Complete with {@code value} after a successful {@link #claim()}. */
+  void completeClaimedValue(T value) {
+    super.complete(value);
+  }
+
   /**
    * Fail with {@code error} if no other outcome got there first, running {@code report} (fire
    * {@code onError}) before the future completes.

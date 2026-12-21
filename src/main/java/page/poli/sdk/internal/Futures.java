@@ -90,17 +90,17 @@ public final class Futures {
           }
           CompletableFuture<R> next;
           try {
-            next = fn.apply(value);
+            next = result.runStep(() -> fn.apply(value));
           } catch (Throwable t) {
-            result.completeExceptionally(t);
+            result.failStep(t);
             return;
           }
           result.stage(next);
           next.whenComplete(
               (second, secondError) -> {
                 if (secondError != null) {
-                  result.completeExceptionally(RetryLoop.unwrap(secondError));
-                } else if (!result.complete(second)) {
+                  result.failStep(RetryLoop.unwrap(secondError));
+                } else if (!result.completeStep(second)) {
                   discard(second);
                 }
               });
@@ -112,12 +112,12 @@ public final class Futures {
       CallFuture<R> result, T value, BiFunction<? super T, CallFuture<R>, ? extends R> fn) {
     R mapped;
     try {
-      mapped = fn.apply(value, result);
+      mapped = result.runStep(() -> fn.apply(value, result));
     } catch (Throwable t) {
-      result.completeExceptionally(t);
+      result.failStep(t);
       return;
     }
-    if (!result.complete(mapped)) {
+    if (!result.completeStep(mapped)) {
       discard(mapped);
     }
   }

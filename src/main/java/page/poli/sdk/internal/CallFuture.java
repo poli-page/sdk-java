@@ -7,6 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import page.poli.sdk.PoliPageErrorCode;
 import page.poli.sdk.exception.PoliPageException;
@@ -17,7 +18,9 @@ import page.poli.sdk.exception.PoliPageException;
  * SDK's {@code aborted} error, and completes this future with a {@link CancellationException} whose
  * {@linkplain CancellationException#getCause() cause} is that error. The {@code Future} contract
  * holds: {@link #isCancelled()} is {@code true} and {@code get()} / {@code join()} throw that
- * {@code CancellationException}, the same one on every JDK.
+ * {@code CancellationException}, the same one on every JDK. A cancel that lands while the call's
+ * own failure is already being reported (its {@code onError} running) returns {@code false}: this
+ * future then completes with that failure, and {@code onError} fires once.
  *
  * <p>Stages chained on it ({@code thenApply}…) are plain {@code CompletableFuture}s.
  *
@@ -31,6 +34,7 @@ public final class CallFuture<T> extends SettleOnce<T> {
   private final List<Runnable> onAbort = new CopyOnWriteArrayList<>();
   private volatile @Nullable CompletableFuture<?> stage;
   private volatile boolean aborting;
+  private volatile boolean failing;
 
   CallFuture(Hooks hooks) {
     this.hooks = hooks;
@@ -71,6 +75,51 @@ public final class CallFuture<T> extends SettleOnce<T> {
    */
   public boolean isAborted() {
     return aborting || isCancelled();
+  }
+
+  /**
+   * Run this call's step; a failure it reports through {@code onError} claims the call first (see
+   * {@link Hooks#inStep}).
+   */
+  <R> R runStep(Supplier<R> step) {
+    return Hooks.inStep(this::claimForStepFailure, step);
+  }
+
+  /**
+   * @return {@code false} when the call was aborted, so the step's failure is not reported
+   */
+  private boolean claimForStepFailure() {
+    if (failing) {
+      return true;
+    }
+    if (claim()) {
+      failing = true;
+      return true;
+    }
+    // Completed by hand (complete(), orTimeout()): not an abort, the failure is still reported.
+    return !isAborted();
+  }
+
+  /** Fail with the step's error; the call may be claimed by it already. */
+  void failStep(Throwable error) {
+    if (failing) {
+      completeClaimed(error);
+    } else {
+      completeExceptionally(error);
+    }
+  }
+
+  /**
+   * Complete with the step's value; the call may be claimed by a failure it reported already.
+   *
+   * @return whether this call took the value
+   */
+  boolean completeStep(T value) {
+    if (failing) {
+      completeClaimedValue(value);
+      return true;
+    }
+    return complete(value);
   }
 
   /**
@@ -123,8 +172,12 @@ public final class CallFuture<T> extends SettleOnce<T> {
   }
 
   private static @Nullable Runnable claimBelow(@Nullable CompletableFuture<?> below) {
-    if (below == null || below.isDone()) {
+    if (below == null) {
       return NOTHING;
+    }
+    if (below.isDone()) {
+      // A failure done below is on its way to this call, already reported: it wins.
+      return below.isCompletedExceptionally() ? null : NOTHING;
     }
     if (below instanceof CallFuture<?> call) {
       Runnable deeper = call.claimForAbort();

@@ -3,7 +3,7 @@ title: Cancellation
 description: How to cancel in-flight requests with thread interrupts or CompletableFuture.cancel.
 ---
 
-The Java SDK exposes two cancellation idioms — one per facade. Blocking calls honor `Thread.interrupt()`, which surfaces as a `PoliPageException` with `code() == "aborted"` and the message `Request was aborted`. Async calls honor `CompletableFuture.cancel(true)`; `get()` and `join()` then throw a `CancellationException` (the `Future` contract) whose `getCause()` is that same `aborted` `PoliPageException`. `onError` fires once with it either way. Either way the SDK stops at once: the request in flight is cancelled, a wait before a retry ends, and no further request is sent.
+The Java SDK exposes two cancellation idioms — one per facade. Blocking calls honor `Thread.interrupt()`, which surfaces as a `PoliPageException` with `code() == "aborted"` and the message `Request was aborted`. Async calls honor `CompletableFuture.cancel(true)`; `get()` and `join()` then throw a `CancellationException` (the `Future` contract) whose `getCause()` is that same `aborted` `PoliPageException`. `onError` fires once with it either way. A `cancel` that lands while the call's own failure is already being reported (its `onError` running) returns `false`: the future then completes with that failure, and `onError` stays at one call. Either way the SDK stops at once: the request in flight is cancelled, a wait before a retry ends, and no further request is sent.
 
 ## Blocking facade
 
@@ -28,7 +28,7 @@ try {
 
 ## Async facade
 
-Cancel the returned future with `cancel(true)`. The cancellation reaches the stage in flight: the HTTP exchange, the wait before a retry, or the PDF download of `pdf()` / `pdfStream()`. Cancelling `renderToFileAsync` closes the download and stops the copy. It never leaves a partial file: the PDF goes to a temporary file that is moved onto the target only once complete, so the target is either as it was or, if the cancel lands once the download is complete, replaced by the complete PDF. Cancelling twice changes nothing: the second `cancel` returns `true` and `onError` stays at one call.
+Cancel the returned future with `cancel(true)`. The cancellation reaches the stage in flight: the HTTP exchange, the wait before a retry, or the PDF download of `pdf()` / `pdfStream()`. Cancelling `renderToFileAsync` closes the download and stops the copy. It never leaves a partial file: the PDF goes to a temporary file that is moved onto the target only once complete, so the target is either as it was or, if the cancel lands once the download is complete, replaced by the complete PDF. Cancelling twice changes nothing: the second `cancel` returns `true` and `onError` stays at one call. A `cancel` that comes too late, once the call's failure is being reported, returns `false` and `get()` throws that failure (an `ExecutionException`).
 
 ```java
 CompletableFuture<byte[]> future = client.renderAsync().pdf(input);

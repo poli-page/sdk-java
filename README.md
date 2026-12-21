@@ -315,7 +315,7 @@ future
     .whenComplete((res, err) -> deadline.cancel(false));
 ```
 
-`future.cancel(true)` aborts the call: the HTTP attempt in flight, the wait before a retry or the PDF download is cancelled and no further request is sent. `get()` / `join()` then throw a `CancellationException` whose `getCause()` is the SDK's `aborted` `PoliPageException`, and `onError` fires once with it. Cancelled calls are never retried.
+`future.cancel(true)` aborts the call: the HTTP attempt in flight, the wait before a retry or the PDF download is cancelled and no further request is sent. `get()` / `join()` then throw a `CancellationException` whose `getCause()` is the SDK's `aborted` `PoliPageException`, and `onError` fires once with it. A `cancel` that lands while the call's own failure is already being reported (its `onError` running) returns `false`: the future then completes with that failure, and `onError` stays at one call. Cancelled calls are never retried.
 
 ## Observability
 
