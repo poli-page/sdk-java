@@ -46,6 +46,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   method and no error code for them; every case of the contract passes
   unchanged.
 
+### Fixed
+
+- An async call that fails or is cancelled fires `onError` before its future
+  completes, so code that reads what `onError` recorded right after `join()`
+  (or in `whenComplete`) sees the error. `onError` still fires once per call.
+
 ## [0.19.0] - 2026-12-05
 
 ### Added

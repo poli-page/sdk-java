@@ -22,10 +22,11 @@ import page.poli.sdk.exception.PoliPageException;
  *
  * @param <T> the call's value
  */
-public final class CallFuture<T> extends CompletableFuture<T> {
+public final class CallFuture<T> extends SettleOnce<T> {
 
   private final Hooks hooks;
   private final List<Runnable> onAbort = new CopyOnWriteArrayList<>();
+  private volatile boolean aborting;
 
   CallFuture(Hooks hooks) {
     this.hooks = hooks;
@@ -39,7 +40,7 @@ public final class CallFuture<T> extends CompletableFuture<T> {
    */
   public void onAbort(Runnable action) {
     onAbort.add(action);
-    if (isCancelled()) {
+    if (aborting) {
       action.run();
     }
   }
@@ -61,22 +62,25 @@ public final class CallFuture<T> extends CompletableFuture<T> {
   }
 
   private boolean abort(boolean report) {
-    if (isDone()) {
-      return isCancelled();
+    if (!claim()) {
+      // Another cancel, or the call's own outcome, got there first: nothing more to report.
+      return aborting || isCancelled();
     }
+    aborting = true;
     PoliPageException aborted =
         new PoliPageException(PoliPageErrorCode.ABORTED, 0, "Request was aborted", null, null);
     CancellationException cancelled = new CancellationException("Request was aborted");
     cancelled.initCause(aborted);
-    if (!completeExceptionally(cancelled)) {
-      // Another cancel, or the call's own outcome, got there first: nothing more to report.
-      return isCancelled();
-    }
-    for (Runnable action : onAbort) {
-      action.run();
-    }
-    if (report) {
-      hooks.error(aborted);
+    // Stop the work and fire onError before completing, so join() wakes up with both done.
+    try {
+      for (Runnable action : onAbort) {
+        action.run();
+      }
+      if (report) {
+        hooks.error(aborted);
+      }
+    } finally {
+      completeClaimed(cancelled);
     }
     return true;
   }

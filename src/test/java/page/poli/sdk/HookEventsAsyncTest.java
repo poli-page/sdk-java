@@ -5,13 +5,17 @@ import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.Test;
+import page.poli.sdk.exception.PoliPageException;
 
 @WireMockTest
 class HookEventsAsyncTest {
@@ -75,5 +79,51 @@ class HookEventsAsyncTest {
     assertThat(events).hasSize(1);
     assertThat(events.get(0).status()).isEqualTo(200);
     assertThat(events.get(0).requestId()).isEqualTo("req_async_1");
+  }
+
+  private static PoliPageClient clientWithErrors(WireMockRuntimeInfo wm, List<Throwable> errors) {
+    return PoliPageClient.builder()
+        .apiKey("pp_sandbox_x")
+        .baseUrl(URI.create(wm.getHttpBaseUrl()))
+        .maxRetries(0)
+        .onError(errors::add)
+        .build();
+  }
+
+  @Test
+  void onError_fires_once_before_a_failed_async_call_completes(WireMockRuntimeInfo wm) {
+    stubFor(get(urlEqualTo(DOC_PATH)).willReturn(aResponse().withStatus(404)));
+    List<Throwable> errors = new CopyOnWriteArrayList<>();
+    List<Throwable> seenOnCompletion = new CopyOnWriteArrayList<>();
+
+    CompletableFuture<?> future =
+        clientWithErrors(wm, errors)
+            .documentsAsync()
+            .get("doc_x")
+            .whenComplete((value, error) -> seenOnCompletion.addAll(errors));
+
+    assertThatThrownBy(future::join).cause().isInstanceOf(PoliPageException.class);
+    assertThat(seenOnCompletion).as("onError had fired").hasSize(1);
+    assertThat(errors).as("once").containsExactlyElementsOf(seenOnCompletion);
+  }
+
+  @Test
+  void onError_fires_once_before_a_cancelled_async_call_completes(WireMockRuntimeInfo wm) {
+    stubFor(
+        get(urlEqualTo(DOC_PATH))
+            .willReturn(aResponse().withStatus(200).withBody(DOC_JSON).withFixedDelay(5_000)));
+    List<Throwable> errors = new CopyOnWriteArrayList<>();
+    List<Throwable> seenOnCompletion = new CopyOnWriteArrayList<>();
+    CompletableFuture<?> call = clientWithErrors(wm, errors).documentsAsync().get("doc_x");
+    call.whenComplete((value, error) -> seenOnCompletion.addAll(errors));
+
+    assertThat(call.cancel(true)).isTrue();
+
+    assertThat(seenOnCompletion).as("onError had fired").hasSize(1);
+    assertThat(seenOnCompletion.get(0))
+        .isInstanceOfSatisfying(
+            PoliPageException.class,
+            e -> assertThat(e.code()).isEqualTo(PoliPageErrorCode.ABORTED));
+    assertThat(errors).as("once").containsExactlyElementsOf(seenOnCompletion);
   }
 }

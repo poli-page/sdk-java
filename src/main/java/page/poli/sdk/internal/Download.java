@@ -159,7 +159,7 @@ public final class Download {
    * body that arrives after the cancel is closed.
    */
   private <T, R> CompletableFuture<R> awaitAsync(Started<T> started, Function<T, R> body) {
-    CompletableFuture<R> result = new CompletableFuture<>();
+    SettleOnce<R> result = new SettleOnce<>();
     CompletableFuture<HttpResponse<T>> exchange = started.exchange();
     if (exchange == null) {
       result.completeExceptionally(fail(networkFailure(started.invalid())));
@@ -224,11 +224,12 @@ public final class Download {
     throw httpFailure(status, null);
   }
 
-  /** Fail the download, firing {@code onError} only if no cancel got there first. */
-  private void failAsync(CompletableFuture<?> result, PoliPageException error) {
-    if (result.completeExceptionally(error)) {
-      hooks.error(error);
-    }
+  /**
+   * Fail the download, firing {@code onError} only if no cancel got there first, and before the
+   * future completes.
+   */
+  private void failAsync(SettleOnce<?> result, PoliPageException error) {
+    result.failReported(error, () -> hooks.error(error));
   }
 
   private PoliPageException fail(PoliPageException error) {
