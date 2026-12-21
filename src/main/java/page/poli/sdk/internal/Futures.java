@@ -1,7 +1,9 @@
 package page.poli.sdk.internal;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
@@ -106,6 +108,50 @@ public final class Futures {
               });
         });
     return result;
+  }
+
+  /**
+   * Run {@code work} on {@code executor} as a stage of a call (hashing a file). A failure it
+   * reports through {@code onError} claims the stage before the hook fires, so a cancel of the call
+   * landing during that {@code onError} loses to the failure: {@code onError} fires once.
+   *
+   * @param executor runs {@code work}
+   * @param work the stage's work; it gets whether the stage was cancelled, to stop early
+   * @param <T> the stage's value
+   * @return the stage; cancelling it turns the flag {@code work} got to {@code true}
+   */
+  public static <T> CompletableFuture<T> supplyStep(
+      Executor executor, Function<BooleanSupplier, ? extends T> work) {
+    SettleOnce<T> stage = new SettleOnce<>();
+    boolean[] failing = {false};
+    BooleanSupplier claim =
+        () -> {
+          if (!failing[0] && stage.claim()) {
+            failing[0] = true;
+          }
+          // false: the call was aborted first, and the abort is its one error.
+          return failing[0];
+        };
+    executor.execute(
+        () -> {
+          T value;
+          try {
+            value = Hooks.inStep(claim, () -> work.apply(stage::isCancelled));
+          } catch (Throwable t) {
+            if (failing[0]) {
+              stage.completeClaimed(t);
+            } else {
+              stage.completeExceptionally(t);
+            }
+            return;
+          }
+          if (failing[0]) {
+            stage.completeClaimedValue(value);
+          } else if (!stage.complete(value)) {
+            discard(value);
+          }
+        });
+    return stage;
   }
 
   private static <T, R> void deliver(

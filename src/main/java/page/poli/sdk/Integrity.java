@@ -18,6 +18,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.BooleanSupplier;
 import page.poli.sdk.exception.PoliPageException;
+import page.poli.sdk.internal.Futures;
 
 /**
  * Local SHA-256 hashing for {@code verifyBytes} and {@code verifyFile}: nothing here sends a
@@ -115,20 +116,11 @@ final class Integrity {
 
   /**
    * The hash of {@code path} off the calling thread, so an async call never blocks its caller on
-   * disk. A failure completes the future with the {@code io_error}. Cancelling the future stops the
-   * read at the next chunk.
+   * disk. A failure completes the future with the {@code io_error}, which a cancel landing while
+   * its {@code onError} runs loses to. Cancelling the future stops the read at the next chunk.
    */
   static CompletableFuture<String> sha256Async(Calls calls, Path path) {
-    CompletableFuture<String> hash = new CompletableFuture<>();
-    HASHING.execute(
-        () -> {
-          try {
-            hash.complete(sha256OrThrow(calls, path, hash::isCancelled));
-          } catch (Throwable t) {
-            hash.completeExceptionally(t);
-          }
-        });
-    return hash;
+    return Futures.supplyStep(HASHING, cancelled -> sha256OrThrow(calls, path, cancelled));
   }
 
   private static MessageDigest digest() {
