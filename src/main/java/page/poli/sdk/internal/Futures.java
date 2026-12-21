@@ -56,7 +56,7 @@ public final class Futures {
         (value, error) -> {
           if (error != null) {
             result.completeExceptionally(RetryLoop.unwrap(error));
-          } else if (result.isCancelled()) {
+          } else if (result.isAborted()) {
             discard(value);
           } else {
             // Also when the caller completed the future itself (complete(), orTimeout()): that is

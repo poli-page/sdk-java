@@ -46,6 +46,18 @@ public final class CallFuture<T> extends SettleOnce<T> {
   }
 
   /**
+   * Whether the call is aborted, from the moment the abort wins: unlike {@link #isCancelled()}, it
+   * is already {@code true} while the abort stops the work and fires {@code onError}, before this
+   * future completes. A step stopped by the abort checks it, so it does not report its own failure
+   * next to the {@code aborted} one.
+   *
+   * @return {@code true} once the call is aborted
+   */
+  public boolean isAborted() {
+    return aborting || isCancelled();
+  }
+
+  /**
    * Abort the call. Whatever {@code mayInterruptIfRunning}, the work in flight is cancelled.
    *
    * @param mayInterruptIfRunning ignored
@@ -64,7 +76,7 @@ public final class CallFuture<T> extends SettleOnce<T> {
   private boolean abort(boolean report) {
     if (!claim()) {
       // Another cancel, or the call's own outcome, got there first: nothing more to report.
-      return aborting || isCancelled();
+      return isAborted();
     }
     aborting = true;
     PoliPageException aborted =

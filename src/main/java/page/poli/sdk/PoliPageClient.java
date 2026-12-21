@@ -225,13 +225,13 @@ public final class PoliPageClient {
             (stream, call) -> {
               // An abort during the copy closes the stream, so the copy stops at once.
               call.onAbort(() -> Futures.discard(stream));
-              if (call.isCancelled()) {
+              if (call.isAborted()) {
                 return null;
               }
               try (InputStream s = stream) {
-                writeFile(s, target, call::isCancelled);
+                writeFile(s, target, call::isAborted);
               } catch (IOException | RuntimeException e) {
-                if (call.isCancelled()) {
+                if (call.isAborted()) {
                   // Aborted: the abort is the call's one error.
                   return null;
                 }
@@ -588,7 +588,10 @@ public final class PoliPageClient {
      * interrupted blocking call or a cancelled async future), {@code DOWNLOAD_FAILED}, {@code
      * invalid_response}, {@code io_error}, and any other exception the call throws.
      *
-     * <p>The hook is invoked synchronously. A hook that throws is caught and swallowed.
+     * <p>The hook is invoked synchronously. A hook that throws is caught and swallowed. With the
+     * async facades, {@code onError} has fired by the time the call's future completes, so {@code
+     * join()} or {@code whenComplete} see what it recorded; a hook must therefore never wait on
+     * that call's own future, which would wait forever.
      *
      * @param onError the callback, or {@code null} to clear
      * @return this builder

@@ -14,7 +14,7 @@ The SDK exposes four optional hooks on `PoliPageClient.Builder`: `onRequest`, `o
 
 `onRequest`, `onResponse` and `onRetry` cover calls to the Poli Page API only. The PDF download from the presigned URL (`render().pdf`, `render().pdfStream`, `renderToFile`, `documents().downloadPdf`) is a single attempt outside the retry loop; only `onError` fires for it, when it fails.
 
-The hooks run inline and synchronously: on the calling thread with the blocking facades; with the async facades they can run on an HTTP client thread instead. A hook that throws is caught and swallowed — a faulty hook will never break the request.
+The hooks run inline and synchronously: on the calling thread with the blocking facades; with the async facades they can run on an HTTP client thread instead. A hook that throws is caught and swallowed — a faulty hook will never break the request. With the async facades, `onError` has fired by the time the call's future completes, so code after `join()` or in `whenComplete` sees what the hook recorded; the other side is that a hook must never wait on that call's own future, which would wait forever.
 
 ## Tracing
 

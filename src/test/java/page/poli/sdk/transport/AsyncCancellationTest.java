@@ -19,6 +19,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import page.poli.sdk.PoliPageClient;
 import page.poli.sdk.PoliPageErrorCode;
 import page.poli.sdk.contract.MockServer;
@@ -238,14 +240,28 @@ class AsyncCancellationTest {
     cancelRenderToFile(dir, List.of(descriptor(), fixed(headersOnly)), 2, 150);
   }
 
-  @Test
+  // A slow onError hook (one that logs over the network) must not let the copy, stopped by the
+  // abort, report its own io_error next to the aborted one.
+  @ParameterizedTest(name = "onError hook taking {0} ms")
+  @ValueSource(ints = {0, 300})
   void cancelling_render_to_file_during_the_copy_stops_it_and_leaves_the_target_as_it_was(
-      @TempDir Path dir) throws Exception {
+      int hookMillis, @TempDir Path dir) throws Exception {
     Path file = dir.resolve("out.pdf");
     Files.write(file, PRE_EXISTING);
     try (MockServer server = serve(List.of(descriptor(), fixed(drip())))) {
       List<Throwable> errors = new CopyOnWriteArrayList<>();
-      PoliPageClient sdk = client(server).onError(errors::add).build();
+      PoliPageClient sdk =
+          client(server)
+              .onError(
+                  e -> {
+                    try {
+                      TimeUnit.MILLISECONDS.sleep(hookMillis);
+                    } catch (InterruptedException interrupted) {
+                      Thread.currentThread().interrupt();
+                    }
+                    errors.add(e);
+                  })
+              .build();
       CompletableFuture<?> future = sdk.renderToFileAsync(input(), file);
       awaitRequests(server, 2);
       long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
