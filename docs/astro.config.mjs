@@ -30,7 +30,9 @@ PROFILES.sdk.requiredPages = PROFILES.sdk.requiredPages.filter((page) => page !=
 const lint = [enforcePageShape, canonicalSlugs];
 
 // The theme's rehype plugin keeps inline code chips whole and wraps tables so a wide
-// one scrolls. Like the lint, it goes in both places.
+// one scrolls. It goes on the processor only, and `.mdx` pages inherit it: a
+// `rehypePlugins` list on `mdx()` would replace the processor's, and with it the
+// plugins Starlight adds there (Expressive Code, heading anchor links).
 const rehypePlugins = [rehypeInlineCodeBreaks];
 
 // Run `astro build` from this folder (`npm run build` in docs/): the preset
@@ -60,6 +62,6 @@ export default defineConfig({
       ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
-    mdx({ optimize: true, gfm: true, remarkPlugins: lint, rehypePlugins }),
+    mdx({ optimize: true, gfm: true, remarkPlugins: lint }),
   ],
 });
