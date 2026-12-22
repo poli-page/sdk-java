@@ -7,10 +7,7 @@ import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -59,31 +56,16 @@ class IntegrityTest {
   @Test
   void the_hash_stage_claims_itself_before_its_io_error_fires_on_error(@TempDir Path tmp)
       throws InterruptedException {
-    List<Throwable> errors = new CopyOnWriteArrayList<>();
-    CountDownLatch inHook = new CountDownLatch(1);
-    CountDownLatch release = new CountDownLatch(1);
-    Hooks hooks =
-        new Hooks(
-            null,
-            null,
-            null,
-            e -> {
-              errors.add(e);
-              inHook.countDown();
-              try {
-                release.await(5, TimeUnit.SECONDS);
-              } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-              }
-            });
+    BlockingOnError hook = new BlockingOnError();
+    Hooks hooks = new Hooks(null, null, null, hook);
     Calls calls = new Calls(null, null, null, null, hooks);
 
     CompletableFuture<String> stage = Integrity.sha256Async(calls, tmp.resolve("missing"));
-    assertThat(inHook.await(5, TimeUnit.SECONDS)).as("the io_error fires onError").isTrue();
+    assertThat(hook.inHook.await(5, TimeUnit.SECONDS)).as("the io_error fires onError").isTrue();
 
     assertThat(stage.isDone()).as("still settling while onError runs").isFalse();
     assertThat(stage.cancel(true)).as("the claimed stage refuses the cancel").isFalse();
-    release.countDown();
+    hook.release.countDown();
 
     assertThatThrownBy(stage::join)
         .cause()
@@ -91,7 +73,7 @@ class IntegrityTest {
             PoliPageException.class,
             e -> assertThat(e.code()).isEqualTo(PoliPageErrorCode.IO_ERROR));
     assertThat(stage.isCancelled()).isFalse();
-    assertThat(errors)
+    assertThat(hook.errors)
         .singleElement()
         .isInstanceOfSatisfying(
             PoliPageException.class,
