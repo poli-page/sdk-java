@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -140,7 +139,7 @@ class HookEventsAsyncTest {
       int status, String body, WireMockRuntimeInfo wm) throws InterruptedException {
     stubFor(get(urlEqualTo(DOC_PATH)).willReturn(aResponse().withStatus(status).withBody(body)));
     BlockingOnError hook = new BlockingOnError();
-    CompletableFuture<?> call = hook.client(wm).documentsAsync().get("doc_x");
+    CompletableFuture<?> call = blockingClient(wm, hook).documentsAsync().get("doc_x");
     assertThat(hook.inHook.await(5, TimeUnit.SECONDS)).as("the failure fires onError").isTrue();
 
     assertThat(call.cancel(true)).as("the failure already settling wins").isFalse();
@@ -163,7 +162,8 @@ class HookEventsAsyncTest {
   void a_cancel_while_verify_file_fires_its_io_error_loses_to_it(
       WireMockRuntimeInfo wm, @TempDir Path tmp) throws InterruptedException {
     BlockingOnError hook = new BlockingOnError();
-    CompletableFuture<?> call = hook.client(wm).documentsAsync().verifyFile(tmp.resolve("missing"));
+    CompletableFuture<?> call =
+        blockingClient(wm, hook).documentsAsync().verifyFile(tmp.resolve("missing"));
     assertThat(hook.inHook.await(5, TimeUnit.SECONDS)).as("the io_error fires onError").isTrue();
 
     assertThat(call.cancel(true)).as("the io_error already settling wins").isFalse();
@@ -183,28 +183,12 @@ class HookEventsAsyncTest {
     assertThat(call.isCancelled()).isFalse();
   }
 
-  /** An onError that records the error, then blocks until released, so a test cancels during it. */
-  private static final class BlockingOnError {
-    final List<Throwable> errors = new CopyOnWriteArrayList<>();
-    final CountDownLatch inHook = new CountDownLatch(1);
-    final CountDownLatch release = new CountDownLatch(1);
-
-    PoliPageClient client(WireMockRuntimeInfo wm) {
-      return PoliPageClient.builder()
-          .apiKey("pp_sandbox_x")
-          .baseUrl(URI.create(wm.getHttpBaseUrl()))
-          .maxRetries(0)
-          .onError(
-              e -> {
-                errors.add(e);
-                inHook.countDown();
-                try {
-                  release.await(5, TimeUnit.SECONDS);
-                } catch (InterruptedException interrupted) {
-                  Thread.currentThread().interrupt();
-                }
-              })
-          .build();
-    }
+  private static PoliPageClient blockingClient(WireMockRuntimeInfo wm, BlockingOnError hook) {
+    return PoliPageClient.builder()
+        .apiKey("pp_sandbox_x")
+        .baseUrl(URI.create(wm.getHttpBaseUrl()))
+        .maxRetries(0)
+        .onError(hook)
+        .build();
   }
 }
