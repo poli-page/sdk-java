@@ -34,7 +34,8 @@ import page.poli.sdk.contract.MockServer;
 /**
  * The Java code of the docs lives in files under {@code examples/}. Each one is compiled and run,
  * in its own JVM, against a local {@link MockServer}; the pages that embed them carry no inline
- * Java.
+ * Java. Where an example handles a failure, it also runs against that failure; {@code
+ * docs/cancellation-timeout.java} handles none, so only its success path runs.
  */
 class ExamplesTest {
 
@@ -91,7 +92,12 @@ class ExamplesTest {
         200,
         "{\"proof\":{\"document\":{\"state\":\"available\"},"
             + "\"hashes\":{\"pdfSha256\":\"ab\"}},\"jws\":\"a.b.c\"}"),
-    VERIFY("POST /v1/integrity/verify", 200, "{\"matches\":[]}");
+    VERIFY("POST /v1/integrity/verify", 200, "{\"matches\":[]}"),
+    RENDER_UNAUTHORIZED("POST /v1/render", 401, "{\"error\":\"INVALID_API_KEY\"}"),
+    // No Retry-After header.
+    RENDER_QUOTA("POST /v1/render", 429, "{\"error\":\"QUOTA_EXCEEDED\"}"),
+    // No answer, so the example's own timer cancels the call.
+    RENDER_HANGS("POST /v1/render", 0, "");
 
     private final String request;
     private final int status;
@@ -103,7 +109,10 @@ class ExamplesTest {
       this.body = body;
     }
 
-    MockServer.Answer answer(String origin) {
+    MockServer.Reply reply(String origin) {
+      if (status == 0) {
+        return new MockServer.Hang();
+      }
       return new MockServer.Answer(
           status,
           Map.of("Content-Type", "application/json", "X-Document-Page-Count", "1"),
@@ -140,9 +149,33 @@ class ExamplesTest {
         arguments("docs/retries-policy.java", renderPdf));
   }
 
+  /** An example, the failure it meets and what it prints when it handles it. */
+  private static Stream<Arguments> failures() {
+    return Stream.of(
+        arguments("docs/errors-hierarchy.java", Exchange.RENDER_UNAUTHORIZED, "API key rejected"),
+        arguments(
+            "docs/errors-hierarchy.java", Exchange.RENDER_QUOTA, "rate limited, retry after PT1M"),
+        arguments("docs/errors-quota.java", Exchange.RENDER_QUOTA, ""),
+        arguments("docs/cancellation-blocking.java", Exchange.RENDER_HANGS, "cancelled"),
+        arguments("docs/cancellation-async.java", Exchange.RENDER_HANGS, ""));
+  }
+
   @ParameterizedTest(name = "{0}")
   @MethodSource("examples")
   void exampleCompilesAndRuns(String file, List<Exchange> exchanges, @TempDir Path dir)
+      throws Exception {
+    runAgainstMock(file, exchanges, dir);
+  }
+
+  @ParameterizedTest(name = "{0} {1}")
+  @MethodSource("failures")
+  void exampleHandlesItsFailure(String file, Exchange failure, String printed, @TempDir Path dir)
+      throws Exception {
+    assertThat(runAgainstMock(file, List.of(failure), dir)).contains(printed);
+  }
+
+  /** Run an example that must send exactly these requests and end well; returns what it printed. */
+  private static String runAgainstMock(String file, List<Exchange> exchanges, Path dir)
       throws Exception {
     String source = Files.readString(EXAMPLES.resolve(file));
     // Without this an example would call the real API.
@@ -150,7 +183,7 @@ class ExamplesTest {
     // documents-verify.java hashes this file.
     Files.writeString(dir.resolve("invoice.pdf"), PDF);
     try (MockServer server =
-        MockServer.start((index, origin) -> exchanges.get(index).answer(origin))) {
+        MockServer.start((index, origin) -> exchanges.get(index).reply(origin))) {
       Path program = dir.resolve("Example.java");
       Files.writeString(
           program,
@@ -159,11 +192,12 @@ class ExamplesTest {
                   BUILDER, BUILDER + ".baseUrl(java.net.URI.create(\"" + server.origin() + "\"))")
               .replace("https://api.poli.page", server.origin()));
 
-      run(program, dir);
+      String output = run(program, dir);
 
       assertThat(server.requests())
           .extracting(r -> r.method() + " " + r.target())
           .containsExactlyElementsOf(exchanges.stream().map(e -> e.request).toList());
+      return output;
     }
   }
 
@@ -226,7 +260,7 @@ class ExamplesTest {
   }
 
   /** Compile and run a single-file program, as {@code java Example.java} does. */
-  private static void run(Path program, Path dir) throws Exception {
+  private static String run(Path program, Path dir) throws Exception {
     Path output = dir.resolve("output.txt");
     ProcessBuilder builder =
         new ProcessBuilder(
@@ -245,6 +279,7 @@ class ExamplesTest {
     }
     assertThat(ended).as("the example ends: %s", Files.readString(output)).isTrue();
     assertThat(process.exitValue()).as(Files.readString(output)).isZero();
+    return Files.readString(output);
   }
 
   /** What a user's project has on its classpath: the SDK and its dependencies. */

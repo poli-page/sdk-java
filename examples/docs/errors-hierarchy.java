@@ -37,7 +37,9 @@ class Example {
 
     // Replace these two with your application's own handling.
     private static void queueForLater(Duration retryAfter) {
-        System.out.println("rate limited, retry after " + retryAfter);
+        // null when the API sent no Retry-After header.
+        Duration wait = retryAfter != null ? retryAfter : Duration.ofMinutes(1);
+        System.out.println("rate limited, retry after " + wait);
     }
 
     private static void refreshCredentials() {
