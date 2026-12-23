@@ -21,6 +21,7 @@ class Example {
         // The returned InputStream owns the HTTP connection — try-with-resources
         // is the only safe way to use it.
         try (InputStream pdf = client.render().pdfStream(input)) {
+            Files.createDirectories(Path.of("./invoices"));
             long bytes = Files.copy(pdf, Path.of("./invoices/INV-001.pdf"));
             System.out.println("Streamed " + bytes + " bytes");
         }

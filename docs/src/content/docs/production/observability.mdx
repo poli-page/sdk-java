@@ -3,6 +3,9 @@ title: Observability
 description: Hooks for logging retries and terminal errors without coupling to a logger.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import observabilityHooks from '@examples/observability-hooks.java?raw';
+
 The SDK exposes four optional hooks on `PoliPageClient.Builder`: `onRequest`, `onResponse`, `onRetry` and `onError`. They give you the raw signal needed to instrument the SDK with whatever logger or tracing library you use, without baking a dependency into the SDK itself. The SDK does not log on its own.
 
 ## The hooks
@@ -22,31 +25,7 @@ For OpenTelemetry, wrap the call site in a span and record the SDK's `RetryEvent
 
 ## Example
 
-```java
-import java.util.Map;
-import page.poli.sdk.PoliPageClient;
-import page.poli.sdk.input.RenderInput;
-
-class Example {
-    public static void main(String[] args) {
-        PoliPageClient client = PoliPageClient.builder()
-            .apiKey(System.getenv("POLI_PAGE_API_KEY"))
-            .onRetry(event -> System.out.printf(
-                "retry attempt=%d delay=%s reason=%s status=%s%n",
-                event.attempt(), event.delay(), event.reason(), event.statusCode()))
-            .onError(err -> System.err.println("terminal: " + err.getMessage()))
-            .build();
-
-        RenderInput input = RenderInput.builder()
-            .project("billing")
-            .template("invoice")
-            .data(Map.of("invoiceNumber", "INV-001", "total", 1280))
-            .build();
-
-        byte[] pdf = client.render().pdf(input);
-    }
-}
-```
+<Code code={observabilityHooks} lang="java" />
 
 ## See also
 - [Configuration](../../concepts/configuration/)
