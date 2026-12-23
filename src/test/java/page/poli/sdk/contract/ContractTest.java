@@ -86,7 +86,7 @@ import page.poli.sdk.model.ThumbnailOptions;
  *
  * <p>Locally: {@code POLI_CONTRACT=/path/to/contract.json ./mvnw test}. Without it the suite fails.
  */
-class ContractTest {
+public class ContractTest {
 
   /** The contract.json layout this file reads (README of poli-page/api-contract). */
   private static final int FORMAT_VERSION = 4;
@@ -335,7 +335,7 @@ class ContractTest {
     };
   }
 
-  private static JsonNode loadContract(Path path) throws IOException {
+  public static JsonNode loadContract(Path path) throws IOException {
     JsonNode contract;
     try {
       contract = JSON.readTree(Files.readAllBytes(path));
@@ -555,7 +555,7 @@ class ContractTest {
   // The mock server's script: the case's responses, placeholders replaced when answered
   // ===================================================================
 
-  private static MockServer.Script script(JsonNode steps) {
+  public static MockServer.Script script(JsonNode steps) {
     return (index, origin) -> {
       if (index >= steps.size()) {
         return new MockServer.Answer(

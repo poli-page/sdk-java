@@ -47,6 +47,19 @@ POLI_CONTRACT=/tmp/contract.json ./mvnw test
 Without `POLI_CONTRACT` the contract tests fail. Every case must pass: there is
 no list of cases allowed to fail.
 
+## Documentation snippets
+
+The Java and Kotlin code of `README.md` and of the Install, Authentication,
+Configuration, Output handling and Render input pages lives in files of
+`examples/`. `ExamplesTest` compiles each `.java` file and runs it against a
+mock of the API (it needs `POLI_CONTRACT` too), and `DocsSnippetsTest` fails on
+code written inline in those pages.
+
+To change a snippet, edit its file. A docs page embeds the file. The README
+cannot include one, so it holds a copy under a `<!-- snippet: <file> -->`
+marker: paste the new text there too. When the file has `// snippet:start` and
+`// snippet:end` lines, only what is between them is shown.
+
 ## Integration tests
 
 Integration tests hit the API. They live in a separate Maven profile
@@ -70,7 +83,9 @@ A tag alone never publishes: the publish job waits for a maintainer to
 approve it on the `maven-central-release` environment. Central releases
 are immutable — a version can never be deleted or replaced.
 
-1. Bump `<version>` in `pom.xml`.
+1. Bump `<version>` in `pom.xml`, and the version the
+   `examples/docs/*.gradle.kts` snippets show (see
+   [Documentation snippets](#documentation-snippets)).
 2. Move `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md`.
 3. If the release breaks callers (a major, or a minor while on `0.x`), add
    a section to `MIGRATION.md`.

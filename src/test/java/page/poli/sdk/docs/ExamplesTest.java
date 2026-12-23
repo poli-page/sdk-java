@@ -8,15 +8,14 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +31,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.LoggerFactory;
 import page.poli.sdk.PoliPageClient;
+import page.poli.sdk.contract.ContractTest;
 import page.poli.sdk.contract.MockServer;
 
 /**
@@ -68,7 +68,7 @@ class ExamplesTest {
     Files.createDirectory(directory.resolve("invoices"));
     Files.writeString(directory.resolve("invoice.pdf"), "%PDF-1.4");
 
-    Map<String, JsonNode> replies = contractReplies();
+    Map<String, MockServer.Script> replies = contractReplies();
     List<String> unknown = new CopyOnWriteArrayList<>();
     AtomicReference<MockServer> server = new AtomicReference<>();
     server.set(
@@ -76,12 +76,12 @@ class ExamplesTest {
             (index, origin) -> {
               MockServer.Recorded request = server.get().requests().get(index);
               String route = route(request.method(), request.target());
-              JsonNode reply = replies.get(route);
+              MockServer.Script reply = replies.get(route);
               if (reply == null) {
                 unknown.add(route);
                 return new MockServer.Answer(599, Map.of(), new byte[0]);
               }
-              return answer(reply, origin);
+              return reply.reply(0, origin);
             }));
     try (MockServer mock = server.get()) {
       run(directory, main.group(1), mock.origin());
@@ -179,37 +179,23 @@ class ExamplesTest {
     return method + " " + DOCUMENT_ID.matcher(target).replaceFirst("{id}");
   }
 
-  /** The response of every route the contract's {@code *.ok} cases call. */
-  private static Map<String, JsonNode> contractReplies() throws IOException {
+  /** The answer to every route the contract's {@code *.ok} cases call. */
+  private static Map<String, MockServer.Script> contractReplies() throws IOException {
     String contract = System.getenv("POLI_CONTRACT");
     assertThat(contract).as("POLI_CONTRACT, the pinned contract.json").isNotBlank();
-    Map<String, JsonNode> replies = new LinkedHashMap<>();
-    for (JsonNode c : new ObjectMapper().readTree(Path.of(contract).toFile()).path("cases")) {
+    Map<String, MockServer.Script> replies = new LinkedHashMap<>();
+    for (JsonNode c : ContractTest.loadContract(Path.of(contract)).path("cases")) {
       if (!c.path("id").asText().endsWith(".ok")) {
         continue;
       }
       JsonNode requests = c.path("expect").path("requests");
       for (int i = 0; i < requests.size(); i++) {
+        JsonNode response = c.path("responses").get(i);
         replies.put(
             route(requests.get(i).path("method").asText(), requests.get(i).path("path").asText()),
-            c.path("responses").get(i));
+            ContractTest.script(JsonNodeFactory.instance.arrayNode().add(response)));
       }
     }
     return replies;
-  }
-
-  private static MockServer.Answer answer(JsonNode reply, String origin) {
-    Map<String, String> headers = new LinkedHashMap<>();
-    reply.path("headers").properties().forEach(h -> headers.put(h.getKey(), h.getValue().asText()));
-    byte[] body = new byte[0];
-    if (reply.has("json")) {
-      headers.putIfAbsent("Content-Type", "application/json");
-      body = reply.get("json").toString().replace("{{mock}}", origin).getBytes(StandardCharsets.UTF_8);
-    } else if (reply.has("text")) {
-      body = reply.get("text").asText().getBytes(StandardCharsets.UTF_8);
-    } else if (reply.has("base64")) {
-      body = Base64.getDecoder().decode(reply.get("base64").asText());
-    }
-    return new MockServer.Answer(reply.path("status").asInt(), headers, body);
   }
 }
