@@ -24,7 +24,8 @@ import page.poli.sdk.docs.DocsSnippets.Fence;
 /**
  * The pages below hold no Java or Kotlin of their own. A docs page embeds a file of {@code
  * examples/}; the README, which GitHub renders as is and so cannot include a file, holds a copy
- * under a {@code <!-- snippet: <file> -->} marker. {@link ExamplesTest} runs those files.
+ * under a {@code <!-- snippet: <file> -->} marker. {@code page.poli.sdk.ExamplesTest} runs those
+ * files.
  */
 class DocsSnippetsTest {
 
@@ -36,16 +37,35 @@ class DocsSnippetsTest {
               "concepts/configuration",
               "concepts/output-handling",
               "concepts/render-modes",
-              "getting-started/install")
+              "getting-started/install",
+              "getting-started/quick-start",
+              "production/cancellation",
+              "production/errors",
+              "production/observability",
+              "production/retries-and-idempotency")
           .map(slug -> Path.of("docs/src/content/docs", slug + ".mdx"))
           .toList();
 
   /** Every line a shell, JSON or YAML fence may hold; comments are free. */
   private static final Map<String, Set<String>> ALLOWED_LINES =
-      Map.of("bash", Set.of("./scripts/demo"), "json", Set.of(), "yaml", Set.of());
+      Map.of(
+          "bash",
+          Set.of(
+              "./scripts/demo", "export POLI_PAGE_API_KEY=pp_sandbox_x   # replace with your key"),
+          "json",
+          Set.of(),
+          "yaml",
+          Set.of());
 
   /** Fences with no code of the SDK: dependency declarations and plain text. */
   private static final Set<String> FREE_LANGUAGES = Set.of("xml", "groovy", "text");
+
+  /** The only pages that may hold those: the others have no dependency or plain text to show. */
+  private static final Set<Path> PAGES_WITH_FREE_FENCES =
+      Set.of(
+          README,
+          Path.of("docs/src/content/docs/concepts/authentication.mdx"),
+          Path.of("docs/src/content/docs/getting-started/install.mdx"));
 
   private static final Set<String> SDK_LANGUAGES = Set.of("java", "kotlin");
 
@@ -77,7 +97,8 @@ class DocsSnippetsTest {
   @MethodSource("pages")
   void otherFencesAreFreeOrAllowListed(Path page) {
     for (Fence fence : fences(read(page))) {
-      if (SDK_LANGUAGES.contains(fence.lang()) || FREE_LANGUAGES.contains(fence.lang())) {
+      if (SDK_LANGUAGES.contains(fence.lang())
+          || (FREE_LANGUAGES.contains(fence.lang()) && PAGES_WITH_FREE_FENCES.contains(page))) {
         continue;
       }
       assertThat(ALLOWED_LINES).as("language of a fence").containsKey(fence.lang());
@@ -130,7 +151,9 @@ class DocsSnippetsTest {
     assertThat(imports).isNotEmpty();
     for (var embedded : imports) {
       assertThat(Path.of(embedded.group(2))).isRegularFile();
-      assertThat(source).contains("<Snippet source={" + embedded.group(1) + "} ");
+      // Snippet cuts to the snippet markers; Code shows a file that has none.
+      assertThat(source)
+          .containsPattern("<(Snippet source|Code code)=\\{" + embedded.group(1) + "\\} ");
     }
   }
 

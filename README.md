@@ -314,7 +314,7 @@ For blocking thread cancellation, interrupt the worker thread — the SDK propag
 
 Cancel the returned `CompletableFuture`:
 
-<!-- snippet: examples/docs/cancellation-async.java -->
+<!-- snippet: examples/docs/readme-cancellation-async.java -->
 ```java
 CompletableFuture<byte[]> future = client.renderAsync().pdf(input);
 ScheduledFuture<?> deadline = scheduler.schedule(() -> future.cancel(true),

@@ -21,6 +21,7 @@ import {
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 
 // Pages import example files from the repo's `examples/` (`@examples/...?raw`).
+// The test run compiles and runs those files.
 const examplesRoot = fileURLToPath(new URL('../examples', import.meta.url));
 
 // The site has no home page (`/` redirects to Install), so `index.mdx` is no

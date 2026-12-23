@@ -3,6 +3,11 @@ title: Retries and idempotency
 description: How the SDK retries transient failures and how render calls stay safe to retry.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import retriesDisabled from '@examples/docs/retries-disabled.java?raw';
+import retriesObserve from '@examples/docs/retries-observe.java?raw';
+import retriesPolicy from '@examples/docs/retries-policy.java?raw';
+
 The Poli Page SDK retries transient failures automatically. Every `POST` carries an auto-generated UUID v4 `Idempotency-Key`, the same on every retry of one call. The API does not deduplicate on it: see [Idempotency](#idempotency).
 
 ## Default retry policy
@@ -21,12 +26,7 @@ The Poli Page SDK retries transient failures automatically. Every `POST` carries
 
 Set `maxRetries(0)` on the builder to disable retries entirely.
 
-```java
-PoliPageClient client = PoliPageClient.builder()
-    .apiKey(System.getenv("POLI_PAGE_API_KEY"))
-    .maxRetries(0)
-    .build();
-```
+<Code code={retriesDisabled} lang="java" />
 
 ## Idempotency
 
@@ -40,42 +40,11 @@ To choose the key yourself, set it on the input: `RenderInput.builder().idempote
 
 Register an `onRetry` hook on the builder to feed metrics or structured logs. `event.attempt()` is the attempt about to start (`2` for the first retry), `event.delay()` the wait before it and `event.reason()` one of `5xx`, `rate_limit`, `timeout`, `network_error`:
 
-```java
-PoliPageClient client = PoliPageClient.builder()
-    .apiKey(System.getenv("POLI_PAGE_API_KEY"))
-    .onRetry(event -> metrics.counter("poli.retry")
-        .tag("attempt", String.valueOf(event.attempt()))
-        .tag("reason", event.reason())
-        .increment())
-    .build();
-```
+<Code code={retriesObserve} lang="java" />
 
 ## Example
 
-```java
-import java.time.Duration;
-import java.util.Map;
-import page.poli.sdk.PoliPageClient;
-import page.poli.sdk.input.RenderInput;
-
-class Example {
-    public static void main(String[] args) {
-        PoliPageClient client = PoliPageClient.builder()
-            .apiKey(System.getenv("POLI_PAGE_API_KEY"))
-            .maxRetries(4)
-            .retryDelay(Duration.ofMillis(250))
-            .build();
-
-        RenderInput input = RenderInput.builder()
-            .project("billing")
-            .template("invoice")
-            .data(Map.of("invoiceNumber", "INV-001", "total", 1280))
-            .build();
-
-        byte[] pdf = client.render().pdf(input);
-    }
-}
-```
+<Code code={retriesPolicy} lang="java" />
 
 ## See also
 - [Errors](../errors/)

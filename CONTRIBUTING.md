@@ -49,11 +49,13 @@ no list of cases allowed to fail.
 
 ## Documentation snippets
 
-The Java and Kotlin code of `README.md` and of the Install, Authentication,
-Configuration, Output handling and Render input pages lives in files of
+The Java and Kotlin code of `README.md` and of the Install, Quick start,
+Authentication, Configuration, Output handling, Render input, Cancellation,
+Errors, Observability, and Retries and idempotency pages lives in files of
 `examples/`. `ExamplesTest` compiles each `.java` file and runs it against a
-mock of the API (it needs `POLI_CONTRACT` too), and `DocsSnippetsTest` fails on
-code written inline in those pages.
+mock of the API, and `DocsSnippetsTest` fails on code written inline in those
+pages. A new `.java` file needs a row in the table of `ExamplesTest`, with the
+requests it sends.
 
 To change a snippet, edit its file. A docs page embeds the file. The README
 cannot include one, so it holds a copy under a `<!-- snippet: <file> -->`

@@ -1,5 +1,5 @@
 // Stand-ins for the metrics and error-tracking libraries some snippets report to.
-// Compiled next to every example of this directory; no page shows them.
+// ExamplesTest appends them to every example it runs; no page shows them.
 class Metrics {
     Counter counter(String name) {
         return new Counter();

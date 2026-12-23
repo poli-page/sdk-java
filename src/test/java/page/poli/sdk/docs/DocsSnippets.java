@@ -12,11 +12,10 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
-/** What the two snippet tests share: reading the repo, its fences and its snippet regions. */
+/** How {@link DocsSnippetsTest} reads the repo's files, their fences and their snippet regions. */
 final class DocsSnippets {
 
-  static final Path EXAMPLES = Path.of("examples");
-  static final Path DOCS_EXAMPLES = EXAMPLES.resolve("docs");
+  static final Path DOCS_EXAMPLES = Path.of("examples", "docs");
 
   private static final String START = "// snippet:start";
   private static final String END = "// snippet:end";
