@@ -18,11 +18,11 @@ import {
 // The `@preset` alias is what every MDX file uses to import shared
 // components (e.g. `@preset/components/ApiKeyCallout.astro`) and the
 // shared CSS path (`@preset/styles/poli-page.css`).
-//
-// The `@examples` alias points at `examples/docs/`: a page imports a file with
-// `?raw` and shows it in `<Code>`. The test run compiles and runs those files.
-const examplesRoot = fileURLToPath(new URL('../examples/docs', import.meta.url));
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
+
+// Pages import example files from the repo's `examples/` (`@examples/...?raw`).
+// The test run compiles and runs those files.
+const examplesRoot = fileURLToPath(new URL('../examples', import.meta.url));
 
 // The site has no home page (`/` redirects to Install), so `index.mdx` is no
 // longer a required page. Filter it out here rather than editing the vendored

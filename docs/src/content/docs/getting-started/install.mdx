@@ -3,6 +3,10 @@ title: Install
 description: How to install the Poli Page Java SDK with Maven or Gradle.
 ---
 
+import Snippet from '../../../components/Snippet.astro';
+import kotlin from '@examples/docs/install.gradle.kts?raw';
+import example from '@examples/docs/client-setup.java?raw';
+
 The Poli Page Java SDK is `page.poli:sdk` on Maven Central. It targets Java 17 LTS and runs on every newer JVM.
 
 ## Install with Maven
@@ -27,11 +31,7 @@ dependencies {
 
 Kotlin DSL:
 
-```kotlin
-dependencies {
-    implementation("page.poli:sdk:0.19.0")
-}
-```
+<Snippet source={kotlin} lang="kotlin" />
 
 ## Java version
 
@@ -39,17 +39,7 @@ The SDK targets Java 17 and is tested against Java 17, 21, and 25 on Linux, plus
 
 ## Example
 
-```java
-import page.poli.sdk.PoliPageClient;
-
-class Example {
-    public static void main(String[] args) {
-        PoliPageClient client = PoliPageClient.builder()
-            .apiKey(System.getenv("POLI_PAGE_API_KEY"))
-            .build();
-    }
-}
-```
+<Snippet source={example} lang="java" />
 
 ## See also
 - [Quick start](../quick-start/)

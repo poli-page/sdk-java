@@ -3,19 +3,15 @@ title: Render input
 description: Every render method takes one input type, a project and template by slug, rendered from the copy published in the key's environment.
 ---
 
+import Snippet from '../../../components/Snippet.astro';
+import input from '@examples/docs/render-input.java?raw';
+import example from '@examples/docs/render-input-options.java?raw';
+
 Every render method (`render().pdf`, `render().pdfStream`, `render().document`, and the `renderToFile` helper) takes the same input type, `RenderInput`: a project and one of its templates, by slug, plus the `data` map that fills the template.
 
 ## The input
 
-```java
-RenderInput input = RenderInput.builder()
-    .project("billing")
-    .template("invoice")
-    .data(Map.of("invoiceNumber", "INV-001", "total", 1280))
-    .build();
-
-byte[] pdf = client.render().pdf(input);
-```
+<Snippet source={input} lang="java" />
 
 - `project`, `template`, `data` — required; `build()` throws `NullPointerException` when one is missing. `data` may be empty.
 - `format`, `orientation`, `locale`, `metadata` — optional; an unset field is not sent.
@@ -31,31 +27,7 @@ Templates live in your project, so anyone with dashboard access can edit and pub
 
 ## Example
 
-```java
-import java.util.Map;
-import page.poli.sdk.PoliPageClient;
-import page.poli.sdk.input.RenderInput;
-import page.poli.sdk.model.PageFormat;
-
-class Example {
-    public static void main(String[] args) {
-        PoliPageClient client = PoliPageClient.builder()
-            .apiKey(System.getenv("POLI_PAGE_API_KEY"))
-            .build();
-
-        RenderInput input = RenderInput.builder()
-            .project("billing")
-            .template("invoice")
-            .data(Map.of("invoiceNumber", "INV-001", "total", 1280))
-            .format(PageFormat.A4)
-            .locale("en-US")
-            .metadata(Map.of("customerId", "cust_123"))
-            .build();
-
-        byte[] invoicePdf = client.render().pdf(input);
-    }
-}
-```
+<Snippet source={example} lang="java" />
 
 ## See also
 - [Output handling](../output-handling/)

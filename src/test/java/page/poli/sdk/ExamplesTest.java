@@ -8,7 +8,6 @@ import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -18,7 +17,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -26,45 +24,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.FieldSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.LoggerFactory;
 import page.poli.sdk.contract.MockServer;
 
 /**
  * The Java code of the docs lives in files under {@code examples/}. Each one is compiled and run,
- * in its own JVM, against a local {@link MockServer}; the pages that embed them carry no inline
- * Java. Where an example handles a failure, it also runs against that failure; {@code
- * docs/cancellation-timeout.java} handles none, so only its success path runs.
+ * in its own JVM, against a local {@link MockServer}. Where an example handles a failure, it also
+ * runs against that failure; {@code docs/cancellation-timeout.java} and {@code
+ * docs/readme-cancellation-async.java} handle none, so only their success path runs. {@code
+ * page.poli.sdk.docs.DocsSnippetsTest} checks what the pages show of those files.
  */
 class ExamplesTest {
 
   private static final Path EXAMPLES = Path.of("examples");
 
-  private static final Path PAGES = Path.of("docs/src/content/docs");
-
-  /** The pages whose SDK code is embedded from {@code examples/docs/}. */
-  private static final List<String> EMBEDDING_PAGES =
-      List.of(
-          "getting-started/quick-start.mdx",
-          "production/cancellation.mdx",
-          "production/errors.mdx",
-          "production/observability.mdx",
-          "production/retries-and-idempotency.mdx");
-
-  private static final Set<String> DATA_LANGUAGES = Set.of("bash", "yaml", "json");
-
-  /** Every line a bash, yaml or json fence of those pages may hold. */
-  private static final Set<String> ALLOWED_FENCE_LINES =
-      Set.of("export POLI_PAGE_API_KEY=pp_sandbox_x   # replace with your key");
-
-  private static final Pattern FENCE =
-      Pattern.compile(
-          "^[ \\t]*```(\\S*).*?\\n(.*?)^[ \\t]*```", Pattern.MULTILINE | Pattern.DOTALL);
-
-  private static final Pattern IMPORT =
-      Pattern.compile(
-          "^import (\\w+) from '@examples/([\\w-]+\\.java)\\?raw';$", Pattern.MULTILINE);
+  /** Stand-ins for third-party libraries, appended to every example. No program of its own. */
+  private static final Path STUBS = EXAMPLES.resolve("docs/Stubs.java");
 
   private static final String BUILDER = "PoliPageClient.builder()";
 
@@ -146,7 +122,37 @@ class ExamplesTest {
         arguments("docs/observability-hooks.java", renderPdf),
         arguments("docs/retries-disabled.java", List.of()),
         arguments("docs/retries-observe.java", List.of()),
-        arguments("docs/retries-policy.java", renderPdf));
+        arguments("docs/retries-policy.java", renderPdf),
+        arguments("docs/authentication-client.java", List.of()),
+        arguments("docs/client-setup.java", List.of()),
+        arguments("docs/client-timeout.java", List.of()),
+        arguments("docs/concurrency.java", List.of(Exchange.RENDER, Exchange.RENDER)),
+        arguments("docs/configuration.java", List.of()),
+        arguments(
+            "docs/document-integrity.java", List.of(Exchange.GET, Exchange.PROOF, Exchange.VERIFY)),
+        arguments("docs/error-handling.java", renderPdf),
+        arguments("docs/idempotency-key.java", renderPdf),
+        arguments("docs/observability.java", List.of()),
+        arguments("docs/output-delete-after.java", List.of(Exchange.RENDER)),
+        arguments("docs/output-document.java", List.of(Exchange.RENDER)),
+        arguments("docs/output-pdf.java", renderPdf),
+        arguments("docs/output-stream.java", renderPdf),
+        arguments("docs/output-to-file.java", renderPdf),
+        arguments("docs/quick-start.java", renderPdf),
+        arguments("docs/readme-cancellation-async.java", renderPdf),
+        arguments("docs/readme-configuration.java", List.of()),
+        arguments("docs/render-async.java", renderPdf),
+        arguments("docs/render-input-options.java", renderPdf),
+        arguments("docs/render-input.java", renderPdf),
+        arguments("docs/render-own-template.java", renderPdf),
+        arguments(
+            "docs/stored-documents.java",
+            List.of(
+                Exchange.RENDER,
+                Exchange.GET,
+                Exchange.PDF_DOWNLOAD,
+                Exchange.THUMBNAILS,
+                Exchange.DELETE)));
   }
 
   /** An example, the failure it meets and what it prints when it handles it. */
@@ -156,6 +162,8 @@ class ExamplesTest {
         arguments(
             "docs/errors-hierarchy.java", Exchange.RENDER_QUOTA, "rate limited, retry after PT1M"),
         arguments("docs/errors-quota.java", Exchange.RENDER_QUOTA, ""),
+        arguments("docs/error-handling.java", Exchange.RENDER_UNAUTHORIZED, ""),
+        arguments("docs/error-handling.java", Exchange.RENDER_QUOTA, ""),
         arguments("docs/cancellation-blocking.java", Exchange.RENDER_HANGS, "cancelled"),
         arguments("docs/cancellation-async.java", Exchange.RENDER_HANGS, ""));
   }
@@ -188,9 +196,11 @@ class ExamplesTest {
       Files.writeString(
           program,
           source
-              .replace(
-                  BUILDER, BUILDER + ".baseUrl(java.net.URI.create(\"" + server.origin() + "\"))")
-              .replace("https://api.poli.page", server.origin()));
+                  .replace(
+                      BUILDER,
+                      BUILDER + ".baseUrl(java.net.URI.create(\"" + server.origin() + "\"))")
+                  .replace("https://api.poli.page", server.origin())
+              + Files.readString(STUBS));
 
       String output = run(program, dir);
 
@@ -207,56 +217,12 @@ class ExamplesTest {
     for (Path folder : List.of(EXAMPLES, EXAMPLES.resolve("docs"))) {
       try (Stream<Path> files = Files.list(folder)) {
         files
-            .filter(f -> f.toString().endsWith(".java"))
+            .filter(f -> f.toString().endsWith(".java") && !f.equals(STUBS))
             .forEach(f -> onDisk.add(EXAMPLES.relativize(f).toString().replace('\\', '/')));
       }
     }
     assertThat(examples().map(a -> (String) a.get()[0]))
         .containsExactlyInAnyOrderElementsOf(onDisk);
-  }
-
-  @ParameterizedTest
-  @FieldSource("EMBEDDING_PAGES")
-  void pageHoldsNoInlineJava(String page) {
-    FENCE
-        .matcher(readPage(page))
-        .results()
-        .forEach(
-            fence -> {
-              assertThat(fence.group(1)).isIn(DATA_LANGUAGES);
-              assertThat(fence.group(2).lines()).allMatch(ALLOWED_FENCE_LINES::contains);
-            });
-  }
-
-  @ParameterizedTest
-  @FieldSource("EMBEDDING_PAGES")
-  void pageShowsEveryExampleItImports(String page) {
-    String text = readPage(page);
-    assertThat(IMPORT.matcher(text).results())
-        .isNotEmpty()
-        .allSatisfy(
-            imported -> {
-              assertThat(EXAMPLES.resolve("docs").resolve(imported.group(2))).isRegularFile();
-              assertThat(text).contains("<Code code={" + imported.group(1) + "} lang=\"java\" />");
-            });
-  }
-
-  @Test
-  void everyDocsExampleIsEmbedded() throws IOException {
-    String pages =
-        EMBEDDING_PAGES.stream().map(ExamplesTest::readPage).collect(Collectors.joining("\n"));
-    try (Stream<Path> files = Files.list(EXAMPLES.resolve("docs"))) {
-      assertThat(IMPORT.matcher(pages).results().map(m -> m.group(2)))
-          .containsExactlyInAnyOrderElementsOf(files.map(f -> f.getFileName().toString()).toList());
-    }
-  }
-
-  private static String readPage(String page) {
-    try {
-      return Files.readString(PAGES.resolve(page));
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
   }
 
   /** Compile and run a single-file program, as {@code java Example.java} does. */

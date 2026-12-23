@@ -3,9 +3,9 @@ title: Quick start
 description: Render your first PDF with the Poli Page Java SDK in under 30 seconds.
 ---
 
-import { Code } from '@astrojs/starlight/components';
-import quickStartRender from '@examples/quick-start-render.java?raw';
-import quickStartSave from '@examples/quick-start-save.java?raw';
+import Snippet from '../../../components/Snippet.astro';
+import quickStartRender from '@examples/docs/quick-start-render.java?raw';
+import quickStartSave from '@examples/docs/quick-start-save.java?raw';
 import ApiKeyCallout from '@preset/components/ApiKeyCallout.astro';
 
 This page walks through your first render — from key to PDF — without touching the dashboard.
@@ -24,7 +24,7 @@ export POLI_PAGE_API_KEY=pp_sandbox_x   # replace with your key
 
 Every organization gets a `getting-started` project, published into its `sandbox` environment when the organization is created, with a `welcome` template. A sandbox key renders it with no setup:
 
-<Code code={quickStartRender} lang="java" />
+<Snippet source={quickStartRender} lang="java" />
 
 `pdf` is a `byte[]`. Write it to disk, stream it to S3, or return it directly from an HTTP handler. Sandbox renders are watermarked and are not counted toward your quota.
 
@@ -36,7 +36,7 @@ There is no version to pick: a render uses the project's copy published in the A
 
 ## Example
 
-<Code code={quickStartSave} lang="java" />
+<Snippet source={quickStartSave} lang="java" />
 
 ## See also
 - [Authentication](../../concepts/authentication/)

@@ -4,7 +4,7 @@
     "baseUrl": ".",
     "paths": {
       "@preset/*": ["./src/preset/*"],
-      "@examples/*": ["../examples/docs/*"]
+      "@examples/*": ["../examples/*"]
     }
   }
 }
