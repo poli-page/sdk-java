@@ -196,6 +196,12 @@ class ContractTest {
     }
 
     List<String> fileProblems = new ArrayList<>();
+    if (!runsCancellation) {
+      fileProblems.add(
+          "policy.cancellationSdks no longer lists \""
+              + SDK_NAME
+              + "\": its cancellation cases would not run");
+    }
     List<JsonNode> sdkCases = new ArrayList<>();
     int index = 0;
     for (JsonNode raw : contract.path("cases")) {
@@ -322,8 +328,8 @@ class ContractTest {
   private static boolean excluded(JsonNode c, boolean runsCancellation) {
     return switch (c.path("requires").asText("")) {
       case "cancellation" -> !runsCancellation;
-      // The contract's README: only for the SDKs that reject an empty project themselves (node,
-      // go, php, python, ruby).
+      // The contract's README lists node, go, php, python and ruby only. Java rejects a blank
+      // project too, but in RenderInput (IllegalArgumentException), before any SDK call.
       case "localProjectCheck" -> true;
       default -> false;
     };
