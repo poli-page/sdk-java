@@ -2,6 +2,7 @@ package page.poli.sdk.docs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static page.poli.sdk.docs.DocsSnippets.DOCS_EXAMPLES;
 import static page.poli.sdk.docs.DocsSnippets.fences;
 import static page.poli.sdk.docs.DocsSnippets.read;
@@ -51,6 +52,19 @@ class DocsSnippetsTest {
   private static final Pattern IMPORT =
       Pattern.compile("(?m)^import (\\w+) from '@(examples/\\S+)\\?raw';$");
 
+  /** A version of the SDK, in a Maven or a Gradle dependency. */
+  private static final Pattern SDK_VERSION =
+      Pattern.compile(
+          "(?:page\\.poli:sdk:|<artifactId>sdk</artifactId>\\s*<version>)(\\d[\\w.-]*)");
+
+  static Stream<Path> installSnippets() {
+    return Stream.of(
+        README,
+        Path.of("docs/src/content/docs/getting-started/install.mdx"),
+        DOCS_EXAMPLES.resolve("install.gradle.kts"),
+        DOCS_EXAMPLES.resolve("readme-install.gradle.kts"));
+  }
+
   static Stream<Path> pages() {
     return Stream.concat(Stream.of(README), DOCS_PAGES.stream());
   }
@@ -91,6 +105,19 @@ class DocsSnippetsTest {
           .as("README copy of %s", fence.file())
           .isEqualTo(snippet(read(Path.of(fence.file()))));
     }
+  }
+
+  @ParameterizedTest
+  @MethodSource("installSnippets")
+  void installSnippetsShowTheVersionOfThePom(Path file) {
+    String released = sdkVersions(Path.of("pom.xml")).get(0);
+    assumeFalse(released.contains("-"), "the install snippets keep the last stable version");
+
+    assertThat(sdkVersions(file)).isNotEmpty().containsOnly(released);
+  }
+
+  private static List<String> sdkVersions(Path file) {
+    return SDK_VERSION.matcher(read(file)).results().map(found -> found.group(1)).toList();
   }
 
   @ParameterizedTest

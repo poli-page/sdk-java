@@ -83,9 +83,11 @@ A tag alone never publishes: the publish job waits for a maintainer to
 approve it on the `maven-central-release` environment. Central releases
 are immutable — a version can never be deleted or replaced.
 
-1. Bump `<version>` in `pom.xml`, and the version the
-   `examples/docs/*.gradle.kts` snippets show (see
-   [Documentation snippets](#documentation-snippets)).
+1. Bump `<version>` in `pom.xml`, and the version in every install snippet:
+   the `examples/docs/*.gradle.kts` files (see
+   [Documentation snippets](#documentation-snippets)), and the Maven and
+   Groovy blocks of `README.md` and of the Install page (`install.mdx`).
+   `DocsSnippetsTest` fails on one left behind.
 2. Move `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md`.
 3. If the release breaks callers (a major, or a minor while on `0.x`), add
    a section to `MIGRATION.md`.
