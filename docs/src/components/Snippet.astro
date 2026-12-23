@@ -1,0 +1,25 @@
+---
+// Shows an example file of `examples/`: the lines between `// snippet:start` and
+// `// snippet:end`, dedented to the start marker, or the whole file when it has
+// none. `DocsSnippets.snippet` in src/test/java applies the same rule.
+import { Code } from '@astrojs/starlight/components';
+
+interface Props {
+  source: string;
+  lang: string;
+}
+
+const { source, lang } = Astro.props;
+const lines = source.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n');
+const start = lines.findIndex((line) => line.trim() === '// snippet:start');
+const end = lines.findIndex((line) => line.trim() === '// snippet:end');
+
+let shown = lines;
+if (start !== -1 || end !== -1) {
+  if (start === -1 || end < start) throw new Error('a snippet marker without its pair');
+  const indent = lines[start].indexOf('//');
+  shown = lines.slice(start + 1, end).map((line) => line.slice(indent));
+}
+---
+
+<Code code={shown.join('\n')} lang={lang} />

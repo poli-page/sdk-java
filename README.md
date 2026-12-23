@@ -27,6 +27,7 @@ Official Java SDK for [Poli Page](https://poli.page) — render polished PDFs fr
 
 Gradle (Kotlin DSL):
 
+<!-- snippet: examples/docs/readme-install.gradle.kts -->
 ```kotlin
 implementation("page.poli:sdk:0.19.0")
 ```
@@ -47,6 +48,7 @@ Requires Java 17 or later. Runtime dependencies: `org.slf4j:slf4j-api` and `com.
 
 Set `POLI_PAGE_API_KEY` to a `sandbox` key of a fresh organization (`pp_sandbox_…`, see [Authentication & environments](#authentication--environments)), then:
 
+<!-- snippet: examples/docs/quick-start.java -->
 ```java
 import page.poli.sdk.PoliPageClient;
 import page.poli.sdk.input.RenderInput;
@@ -78,6 +80,7 @@ Every organization gets a `getting-started` project, published into its `sandbox
 
 There is no version to pick: a render uses the project's copy published in the API key's environment. For your own templates, publish the project to the environment of the key you render with, then swap the slugs:
 
+<!-- snippet: examples/docs/render-own-template.java -->
 ```java
 byte[] pdf = client.render().pdf(RenderInput.builder()
     .project("billing")
@@ -96,6 +99,7 @@ To check which key and organization a client acts as, call `client.auth().whoami
 
 `client.renderAsync()` exposes the same methods, each returning a `CompletableFuture`:
 
+<!-- snippet: examples/docs/render-async.java -->
 ```java
 CompletableFuture<byte[]> future = client.renderAsync().pdf(RenderInput.builder()
     .project("getting-started")
@@ -122,6 +126,7 @@ It reads `POLI_PAGE_API_KEY` and the optional `POLI_PAGE_BASE_URL`. Without a ke
 
 Every render produces a stored document, accessible via `documentId` for later download or thumbnails.
 
+<!-- snippet: examples/docs/stored-documents.java -->
 ```java
 // 1. Render and store
 DocumentDescriptor doc = client.render().document(RenderInput.builder()
@@ -155,6 +160,7 @@ The presigned URL has a ~15-minute TTL. If `downloadPdf(...)` throws `PoliPageDo
 
 Every stored document carries the SHA-256 of its PDF (`DocumentDescriptor.sha256()`, `null` for a document that predates the proof or from an API older than 0.19). Two things build on it.
 
+<!-- snippet: examples/docs/document-integrity.java -->
 ```java
 // The proof of a document's generation: the recorded hashes, signed by Poli Page.
 DocumentProofResult result = client.documents().proof(doc.documentId());
@@ -216,6 +222,7 @@ Every render method takes a `RenderInput`: a project and one of its templates, b
 
 All options flow through `PoliPageClient.builder()`.
 
+<!-- snippet: examples/docs/readme-configuration.java -->
 ```java
 PoliPageClient client = PoliPageClient.builder()
     .apiKey(System.getenv("POLI_PAGE_API_KEY"))
@@ -248,6 +255,7 @@ The hooks cover calls to the Poli Page API only: the PDF download from the presi
 
 The SDK throws `PoliPageException` for every API failure. The base type carries `code()`, `statusCode()`, `getMessage()`, `requestId()`, and `getCause()`. Subclasses route common cases for `catch`-based branching:
 
+<!-- snippet: examples/docs/error-handling.java -->
 ```java
 try {
     byte[] pdf = client.render().pdf(input);
@@ -292,6 +300,7 @@ Async callers receive the exception wrapped in `CompletionException`: unwrap wit
 
 Per-attempt timeout via the builder's `requestTimeout` (default 60s). When the timeout expires and the retry budget is spent, the SDK throws `PoliPageException` with `code() == PoliPageErrorCode.TIMEOUT`. The same value bounds the presigned-URL download (the whole download for `pdf()`, each wait for bytes for `pdfStream()`); a download past it throws `DOWNLOAD_FAILED` with `Failed to download PDF: timeout`, not retried.
 
+<!-- snippet: examples/docs/client-timeout.java -->
 ```java
 PoliPageClient client = PoliPageClient.builder()
     .apiKey(System.getenv("POLI_PAGE_API_KEY"))
@@ -305,13 +314,14 @@ For blocking thread cancellation, interrupt the worker thread — the SDK propag
 
 Cancel the returned `CompletableFuture`:
 
+<!-- snippet: examples/docs/cancellation-async.java -->
 ```java
 CompletableFuture<byte[]> future = client.renderAsync().pdf(input);
 ScheduledFuture<?> deadline = scheduler.schedule(() -> future.cancel(true),
     5, TimeUnit.SECONDS);
 
 future
-    .thenAccept(pdf -> { … })
+    .thenAccept(pdf -> { /* … */ })
     .whenComplete((res, err) -> deadline.cancel(false));
 ```
 
@@ -321,6 +331,7 @@ future
 
 Register hooks on the builder to feed your own logger, metrics or tracing:
 
+<!-- snippet: examples/docs/observability.java -->
 ```java
 PoliPageClient.builder()
     .apiKey(System.getenv("POLI_PAGE_API_KEY"))
@@ -341,6 +352,7 @@ Hooks are synchronous, optional, and exception-safe — a hook that throws never
 
 The SDK retries on **5xx**, **429**, **network errors**, and **timeouts**, except `QUOTA_EXCEEDED`, `OVERAGE_CAP_EXCEEDED` (429) and `STORAGE_ACCESS_DENIED` (502), which waiting cannot fix: those are thrown at once. Before retry `n` (1-based) the SDK waits `retryDelay × 2^(n-1) × j`, with `j` a random factor in `[0.5, 1.5)`; a `Retry-After` header (integer seconds or HTTP-date, clamped to 30 s) replaces it. `Retry-After-Ms` is ignored. The presigned-URL download is never retried. `requestTimeout` bounds each attempt, the answer's body included. The SDK's retries are the only resends: the JDK HTTP client never sends a request again by itself. Every POST sends an auto-generated `Idempotency-Key` (UUID v4), the same on every retry of that call; set `idempotencyKey(...)` on the `RenderInput` builder to choose it yourself. The API does not deduplicate on it, so a render retried after a late 5xx, a `timeout` or a `network_error` can store a second document.
 
+<!-- snippet: examples/docs/idempotency-key.java -->
 ```java
 client.render().pdf(RenderInput.builder()
     .project("billing")
@@ -369,6 +381,7 @@ Consumers should enable `errorprone` or `-Xlint:all -Werror` in their build to s
 
 Parallel requests fan out cleanly via `CompletableFuture.allOf`:
 
+<!-- snippet: examples/docs/concurrency.java -->
 ```java
 List<CompletableFuture<DocumentDescriptor>> tasks = invoices.stream()
     .map(invoice -> client.renderAsync().document(RenderInput.builder()

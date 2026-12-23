@@ -4,6 +4,9 @@ description: How the Poli Page SDK authenticates with the API using a key that b
 ---
 
 import ApiKeyCallout from '@preset/components/ApiKeyCallout.astro';
+import Snippet from '../../../components/Snippet.astro';
+import client from '@examples/docs/authentication-client.java?raw';
+import example from '@examples/docs/client-setup.java?raw';
 
 The Poli Page Java SDK authenticates every request with a bearer token. An API key belongs to exactly one environment of your organization, and the API resolves the environment from the key: the SDK never sends one.
 
@@ -27,27 +30,13 @@ A key is `pp_{env}_{32 lowercase hex}`, where `{env}` names its environment, mat
 
 Pass the key to the client builder:
 
-```java
-PoliPageClient client = PoliPageClient.builder()
-    .apiKey(System.getenv("POLI_PAGE_API_KEY"))
-    .build();
-```
+<Snippet source={client} lang="java" />
 
 The SDK never reads `POLI_PAGE_API_KEY` from the environment implicitly. You always pass the key in.
 
 ## Example
 
-```java
-import page.poli.sdk.PoliPageClient;
-
-class Example {
-    public static void main(String[] args) {
-        PoliPageClient client = PoliPageClient.builder()
-            .apiKey(System.getenv("POLI_PAGE_API_KEY"))
-            .build();
-    }
-}
-```
+<Snippet source={example} lang="java" />
 
 ## See also
 - [Configuration](../configuration/)

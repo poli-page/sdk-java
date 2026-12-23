@@ -20,6 +20,9 @@ import {
 // shared CSS path (`@preset/styles/poli-page.css`).
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 
+// Pages import example files from the repo's `examples/` (`@examples/...?raw`).
+const examplesRoot = fileURLToPath(new URL('../examples', import.meta.url));
+
 // The site has no home page (`/` redirects to Install), so `index.mdx` is no
 // longer a required page. Filter it out here rather than editing the vendored
 // `src/preset/profiles.js`, so a re-sync of the preset keeps the change.
@@ -44,7 +47,7 @@ export default defineConfig({
   redirects: { '/': '/sdk-java/getting-started/install/' },
   vite: {
     resolve: {
-      alias: { '@preset': presetRoot },
+      alias: { '@preset': presetRoot, '@examples': examplesRoot },
     },
   },
   markdown: {
