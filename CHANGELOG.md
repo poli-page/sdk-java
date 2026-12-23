@@ -31,13 +31,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - CI, the integration tests and the Release workflow run the API contract
+  v0.29.0-dev.3 (format 4). It adds generated error cases and cases that send
+  every param of each method; the SDK passes them with no change to its code.
+- The contract tests require every case to pass: `contract-skip.json` is gone,
+  and `./mvnw test` without `POLI_CONTRACT` now fails instead of skipping them.
+- CI, the integration tests and the Release workflow run the API contract
   v0.26.0-dev.1, whose document descriptor carries `deleteAfter` and
   `storage`.
 - CI, the integration tests and the Release workflow run the API contract
   v0.25.0. The contract adds SDK cases for `GET /v1/me` (`auth.whoami`) and
   `POST /v1/preview` (`render.preview`), with the normalization `N-IDENTITY`,
-  and no new error code. The SDK passes all of them: `contract-skip.json` is
-  empty again.
+  and no new error code. The SDK passes all of them.
 - CI, the integration tests and the Release workflow run the API contract
   v0.24.0. The contract adds `POST /v1/preview`, `POST /v1/projects/:project/uploads`
   and a changed `POST /v1/projects/:project/publish`, with the codes

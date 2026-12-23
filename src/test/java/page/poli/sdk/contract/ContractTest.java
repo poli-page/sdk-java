@@ -1,5 +1,6 @@
 package page.poli.sdk.contract;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -22,6 +23,7 @@ import java.time.Duration;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -30,7 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -46,7 +48,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
@@ -56,6 +57,7 @@ import page.poli.sdk.RetryEvent;
 import page.poli.sdk.exception.PoliPageException;
 import page.poli.sdk.exception.PoliPageNetworkException;
 import page.poli.sdk.input.RenderInput;
+import page.poli.sdk.model.DocumentDescriptor;
 import page.poli.sdk.model.DocumentPreviewResult;
 import page.poli.sdk.model.Orientation;
 import page.poli.sdk.model.PageFormat;
@@ -79,24 +81,21 @@ import page.poli.sdk.model.ThumbnailOptions;
  * cancelled async call throws the JDK's {@code CancellationException}, whose cause is the SDK's
  * {@code aborted} error: that cause is the result compared.
  *
- * <p>{@code src/test/resources/contract-skip.json} maps the case ids allowed to fail to the reason.
- * A listed case that passes, or a listed id the contract does not have, fails the run.
+ * <p>Every case must pass: the last test compares the ids that passed with the contract's {@code
+ * sdk} case ids, minus those whose {@code requires} excludes this SDK.
  *
- * <p>Locally: {@code POLI_CONTRACT=/path/to/contract.json ./mvnw test}. Without it the suite is
- * skipped, except when {@code CI} is set, where a missing contract is an error.
+ * <p>Locally: {@code POLI_CONTRACT=/path/to/contract.json ./mvnw test}. Without it the suite fails.
  */
 class ContractTest {
 
   /** The contract.json layout this file reads (README of poli-page/api-contract). */
-  private static final int FORMAT_VERSION = 2;
+  private static final int FORMAT_VERSION = 4;
 
   /** This SDK's name in {@code policy.cancellationSdks}. */
   private static final String SDK_NAME = "java";
 
   /** The client's key when a case sets no {@code apiKey}. */
   private static final String TEST_API_KEY = "pp_sandbox_00000000000000000000000000000000";
-
-  private static final String SKIP_FILE = "contract-skip.json";
 
   /** Bound of one case; the slowest (a 2 s Retry-After date, twice) takes about 5 s. */
   private static final Duration CASE_TIMEOUT = Duration.ofSeconds(30);
@@ -116,7 +115,7 @@ class ContractTest {
           "N-VERIFY",
           "N-DURATION-MS");
 
-  /** The DocumentDescriptor fields of sdk-specification.md §7.1 (N-DESCRIPTOR). */
+  /** The documented fields of a DocumentDescriptor (N-DESCRIPTOR). */
   private static final List<String> DESCRIPTOR_FIELDS =
       List.of(
           "documentId",
@@ -135,6 +134,8 @@ class ContractTest {
           "sha256",
           "createdAt",
           "metadata",
+          "deleteAfter",
+          "storage",
           "presignedPdfUrl",
           "expiresAt");
 
@@ -150,6 +151,13 @@ class ContractTest {
           "responses",
           "expect",
           "stopAfterRetryEvents");
+
+  /** The values of a case's {@code requires} this file knows. */
+  private static final Set<String> REQUIREMENTS = Set.of("cancellation", "localProjectCheck");
+
+  /** An instant as the API writes it: UTC, with milliseconds. */
+  private static final DateTimeFormatter WIRE_INSTANT =
+      new DateTimeFormatterBuilder().appendInstant(3).toFormatter();
 
   private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([^}]*)\\}\\}");
   private static final Pattern HTTP_DATE = Pattern.compile("^httpDate\\+(\\d+)$");
@@ -177,34 +185,27 @@ class ContractTest {
   Stream<DynamicNode> contract() throws IOException {
     String path = System.getenv("POLI_CONTRACT");
     if (path == null || path.isEmpty()) {
-      String ci = System.getenv("CI");
-      if (ci != null && !ci.isEmpty()) {
-        fail(
-            "POLI_CONTRACT is not set: in CI the \"API contract\" step must provide contract.json"
-                + " (poli-page/api-contract action, output \"path\")");
-      }
-      // A skipped dynamic test, so the report shows the reason.
-      return Stream.of(
-          DynamicTest.dynamicTest(
-              "API contract",
-              () ->
-                  Assumptions.abort(
-                      "API contract tests skipped: set POLI_CONTRACT to a contract.json path")));
+      fail(
+          "POLI_CONTRACT is not set: point it at the contract.json of the commit api-contract.pin"
+              + " names (poli-page/api-contract)");
     }
     JsonNode contract = loadContract(Path.of(path));
-    Map<String, String> skip = loadSkipList();
+    boolean runsCancellation = false;
+    for (JsonNode sdk : contract.path("policy").path("cancellationSdks")) {
+      runsCancellation |= SDK_NAME.equals(sdk.asText());
+    }
 
     List<String> fileProblems = new ArrayList<>();
     List<JsonNode> sdkCases = new ArrayList<>();
-    Set<String> ids = new java.util.HashSet<>();
     int index = 0;
     for (JsonNode raw : contract.path("cases")) {
       String kind = raw.path("kind").asText();
       String id = raw.path("id").asText();
       switch (kind) {
         case "sdk" -> {
-          ids.add(id);
-          sdkCases.add(raw);
+          if (!excluded(raw, runsCancellation)) {
+            sdkCases.add(raw);
+          }
         }
         case "impl" -> {
           // For integration libraries.
@@ -226,7 +227,7 @@ class ContractTest {
     }
     Set<String> listed = new java.util.HashSet<>();
     for (JsonNode n : contract.path("policy").path("normalizations")) {
-      listed.add(n.path("id").asText());
+      listed.add(n.asText());
     }
     for (String id : NORMALIZATIONS) {
       if (!listed.contains(id)) {
@@ -282,32 +283,50 @@ class ContractTest {
                 + status);
       }
     }
-    boolean runsCancellation = false;
-    for (JsonNode sdk : contract.path("policy").path("cancellationSdks")) {
-      runsCancellation |= SDK_NAME.equals(sdk.asText());
-    }
-    for (String id : skip.keySet()) {
-      if (!ids.contains(id)) {
-        fileProblems.add(
-            SKIP_FILE + " lists \"" + id + "\", which the contract does not have: remove it");
-      }
-    }
 
     List<DynamicNode> tests = new ArrayList<>();
     tests.add(
         DynamicTest.dynamicTest(
-            "contract.json and " + SKIP_FILE,
+            "contract.json",
             () -> {
               if (!fileProblems.isEmpty()) {
                 fail(String.join("\n", fileProblems));
               }
             }));
+    Set<String> expected = new TreeSet<>();
+    Set<String> passed = new TreeSet<>();
     for (JsonNode raw : sdkCases) {
       String id = raw.path("id").asText();
-      boolean cancellationOk = runsCancellation;
-      tests.add(DynamicTest.dynamicTest(id, () -> runListed(raw, skip.get(id), cancellationOk)));
+      expected.add(id);
+      tests.add(
+          DynamicTest.dynamicTest(
+              id,
+              () -> {
+                checkCase(raw);
+                passed.add(id);
+              }));
     }
+    // JUnit runs a factory's dynamic tests in order, so this one sees every case's outcome.
+    tests.add(
+        DynamicTest.dynamicTest(
+            "every case passed",
+            () -> {
+              Set<String> missing = new TreeSet<>(expected);
+              missing.removeAll(passed);
+              assertEquals(Set.of(), missing, "contract cases that did not pass");
+            }));
     return tests.stream();
+  }
+
+  /** Whether the case's {@code requires} leaves this SDK out. */
+  private static boolean excluded(JsonNode c, boolean runsCancellation) {
+    return switch (c.path("requires").asText("")) {
+      case "cancellation" -> !runsCancellation;
+      // The contract's README: only for the SDKs that reject an empty project themselves (node,
+      // go, php, python, ruby).
+      case "localProjectCheck" -> true;
+      default -> false;
+    };
   }
 
   private static JsonNode loadContract(Path path) throws IOException {
@@ -332,36 +351,7 @@ class ContractTest {
     return contract;
   }
 
-  private static Map<String, String> loadSkipList() throws IOException {
-    try (InputStream in = ContractTest.class.getClassLoader().getResourceAsStream(SKIP_FILE)) {
-      if (in == null) {
-        fail(SKIP_FILE + " is missing from src/test/resources");
-      }
-      JsonNode entries = JSON.readTree(in);
-      if (!entries.isObject()) {
-        fail(SKIP_FILE + " must be an object of case id to reason");
-      }
-      Map<String, String> skip = new TreeMap<>();
-      for (Map.Entry<String, JsonNode> entry : entries.properties()) {
-        if (!entry.getValue().isTextual() || entry.getValue().asText().isBlank()) {
-          fail(SKIP_FILE + ": \"" + entry.getKey() + "\" needs a reason");
-        }
-        skip.put(entry.getKey(), entry.getValue().asText());
-      }
-      return skip;
-    }
-  }
-
-  private static void runListed(JsonNode raw, @Nullable String skipReason, boolean runsCancellation)
-      throws Exception {
-    String id = raw.path("id").asText();
-    boolean needsCancellation = "cancellation".equals(raw.path("requires").asText(null));
-    if (needsCancellation && !runsCancellation) {
-      if (skipReason != null) {
-        fail(id + " does not run for " + SDK_NAME + ": remove it from " + SKIP_FILE);
-      }
-      Assumptions.abort("policy.cancellationSdks does not list \"" + SDK_NAME + "\"");
-    }
+  private static void checkCase(JsonNode raw) throws Exception {
     List<String> problems = new ArrayList<>();
     try {
       problems.addAll(prefixed("blocking facade", runCase(raw, Facade.BLOCKING)));
@@ -369,14 +359,8 @@ class ContractTest {
     } catch (CaseFormatException e) {
       problems.add("cannot run the case: " + e.getMessage());
     }
-    if (skipReason == null && !problems.isEmpty()) {
+    if (!problems.isEmpty()) {
       fail(raw.path("title").asText() + "\n" + String.join("\n", problems));
-    }
-    if (skipReason != null && problems.isEmpty()) {
-      fail(id + " passes now: remove it from " + SKIP_FILE);
-    }
-    if (skipReason != null) {
-      Assumptions.abort("expected to fail (" + skipReason + "):\n" + String.join("\n", problems));
     }
   }
 
@@ -537,7 +521,7 @@ class ContractTest {
       }
     }
     String requires = c.path("requires").asText(null);
-    if (requires != null && !requires.equals("cancellation")) {
+    if (requires != null && !REQUIREMENTS.contains(requires)) {
       throw new CaseFormatException("unknown case requirement \"" + requires + "\"");
     }
     int i = 0;
@@ -1006,13 +990,24 @@ class ContractTest {
   // Normalizations (policy.normalizations)
   // ===================================================================
 
-  /** N-DESCRIPTOR: the fields of sdk-specification.md §7.1 only. */
-  private static JsonNode descriptor(Object descriptor) {
+  /**
+   * N-DESCRIPTOR: the documented fields only; a null {@code storage} is left out, and a null {@code
+   * deleteAfter} with it. {@code deleteAfter} is an {@code Instant} here, written back as the API
+   * writes it.
+   */
+  private static JsonNode descriptor(DocumentDescriptor descriptor) {
     JsonNode all = JSON.valueToTree(descriptor);
     ObjectNode out = NODES.objectNode();
     for (String field : DESCRIPTOR_FIELDS) {
       if (all.has(field)) {
         out.set(field, all.get(field));
+      }
+    }
+    descriptor.deleteAfter().ifPresent(at -> out.put("deleteAfter", WIRE_INSTANT.format(at)));
+    if (descriptor.storage() == null) {
+      out.remove("storage");
+      if (descriptor.deleteAfter().isEmpty()) {
+        out.remove("deleteAfter");
       }
     }
     return out;

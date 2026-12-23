@@ -24,6 +24,7 @@ pass. Each public method has a corresponding test in
 
 We ship the Maven Wrapper (`./mvnw`) so contributors don't need a
 system-wide Maven install. CI fails on any format or test violation.
+`test` and `verify` need `POLI_CONTRACT` set: see below.
 
 Optional: Spotless can auto-format with `./mvnw spotless:apply`.
 
@@ -37,12 +38,13 @@ Dependabot proposes each new version. Locally, download that version's
 `contract.json` and point `POLI_CONTRACT` at it:
 
 ```bash
-POLI_CONTRACT=/path/to/contract.json ./mvnw test
+sha=$(cut -d' ' -f1 api-contract.pin)
+curl -fsSL -o /tmp/contract.json "https://raw.githubusercontent.com/poli-page/api-contract/$sha/contract.json"
+POLI_CONTRACT=/tmp/contract.json ./mvnw test
 ```
 
-Without `POLI_CONTRACT` the contract tests are skipped (and fail when `CI` is
-set). `src/test/resources/contract-skip.json` lists the case ids allowed to
-fail, each with its reason.
+Without `POLI_CONTRACT` the contract tests fail. Every case must pass: there is
+no list of cases allowed to fail.
 
 ## Integration tests
 
