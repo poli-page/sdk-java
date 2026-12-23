@@ -3,7 +3,7 @@ title: Cancellation
 description: How to cancel in-flight requests with thread interrupts or CompletableFuture.cancel.
 ---
 
-import { Code } from '@astrojs/starlight/components';
+import Snippet from '../../../components/Snippet.astro';
 import cancellationBlocking from '@examples/docs/cancellation-blocking.java?raw';
 import cancellationAsync from '@examples/docs/cancellation-async.java?raw';
 import cancellationTimeout from '@examples/docs/cancellation-timeout.java?raw';
@@ -14,13 +14,13 @@ The Java SDK exposes two cancellation idioms — one per facade. Blocking calls 
 
 Interrupt the thread that's waiting inside a `render()` or `documents()` call. The SDK catches `InterruptedException`, restores the interrupt flag, and throws.
 
-<Code code={cancellationBlocking} lang="java" />
+<Snippet source={cancellationBlocking} lang="java" />
 
 ## Async facade
 
 Cancel the returned future with `cancel(true)`. The cancellation reaches the stage in flight: the HTTP exchange, the wait before a retry, or the PDF download of `pdf()` / `pdfStream()`. Cancelling `renderToFileAsync` closes the download and stops the copy. It never leaves a partial file: the PDF goes to a temporary file that is moved onto the target only once complete, so the target is either as it was or, if the cancel lands once the download is complete, replaced by the complete PDF. Cancelling twice changes nothing: the second `cancel` returns `true` and `onError` stays at one call. A `cancel` that comes too late, once the call's failure is being reported, returns `false` and `get()` throws that failure (an `ExecutionException`).
 
-<Code code={cancellationAsync} lang="java" />
+<Snippet source={cancellationAsync} lang="java" />
 
 ## Cancellation vs timeout
 
@@ -30,7 +30,7 @@ Cancel the returned future with `cancel(true)`. The cancellation reaches the sta
 
 ## Example
 
-<Code code={cancellationTimeout} lang="java" />
+<Snippet source={cancellationTimeout} lang="java" />
 
 ## See also
 - [Configuration](../../concepts/configuration/)

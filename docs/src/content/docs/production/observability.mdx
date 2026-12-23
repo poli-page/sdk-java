@@ -3,7 +3,7 @@ title: Observability
 description: Hooks for logging retries and terminal errors without coupling to a logger.
 ---
 
-import { Code } from '@astrojs/starlight/components';
+import Snippet from '../../../components/Snippet.astro';
 import observabilityHooks from '@examples/docs/observability-hooks.java?raw';
 
 The SDK exposes four optional hooks on `PoliPageClient.Builder`: `onRequest`, `onResponse`, `onRetry` and `onError`. They give you the raw signal needed to instrument the SDK with whatever logger or tracing library you use, without baking a dependency into the SDK itself. The SDK does not log on its own.
@@ -25,7 +25,7 @@ For OpenTelemetry, wrap the call site in a span and record the SDK's `RetryEvent
 
 ## Example
 
-<Code code={observabilityHooks} lang="java" />
+<Snippet source={observabilityHooks} lang="java" />
 
 ## See also
 - [Configuration](../../concepts/configuration/)

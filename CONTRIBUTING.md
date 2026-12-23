@@ -57,9 +57,9 @@ mock of the API, and `DocsSnippetsTest` fails on code written inline in those
 pages. A new `.java` file needs a row in the table of `ExamplesTest`, with the
 requests it sends.
 
-To change a snippet, edit its file. A docs page embeds the file. The README
-cannot include one, so it holds a copy under a `<!-- snippet: <file> -->`
-marker: paste the new text there too. When the file has `// snippet:start` and
+To change a snippet, edit its file. A docs page embeds it with the `Snippet`
+component. The README cannot include a file, so it holds a copy under a
+`<!-- snippet: <file> -->` marker: paste the new text there too. When the file has `// snippet:start` and
 `// snippet:end` lines, only what is between them is shown.
 
 ## Integration tests

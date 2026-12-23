@@ -3,7 +3,7 @@ title: Errors
 description: How the Poli Page SDK surfaces failures and how to handle each error code.
 ---
 
-import { Code } from '@astrojs/starlight/components';
+import Snippet from '../../../components/Snippet.astro';
 import errorsHierarchy from '@examples/docs/errors-hierarchy.java?raw';
 import errorsQuota from '@examples/docs/errors-quota.java?raw';
 import ErrorTable from '@preset/components/ErrorTable.astro';
@@ -12,7 +12,7 @@ Every failure thrown by the SDK is a `PoliPageException` (a `RuntimeException`).
 
 ## The exception hierarchy
 
-<Code code={errorsHierarchy} lang="java" />
+<Snippet source={errorsHierarchy} lang="java" />
 
 ## SDK-internal codes
 
@@ -65,7 +65,7 @@ The full list of API codes lives in [the reference](../../reference/errors/).
 
 ## Example
 
-<Code code={errorsQuota} lang="java" />
+<Snippet source={errorsQuota} lang="java" />
 
 ## See also
 - [Retries and idempotency](../retries-and-idempotency/)

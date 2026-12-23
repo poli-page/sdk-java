@@ -40,9 +40,9 @@ final class DocsSnippets {
     }
   }
 
-  static List<Path> files(Path directory, String suffix) {
+  static List<Path> files(Path directory) {
     try (Stream<Path> files = Files.list(directory)) {
-      return files.filter(file -> file.toString().endsWith(suffix)).sorted().toList();
+      return files.sorted().toList();
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }

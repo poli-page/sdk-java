@@ -46,7 +46,7 @@ class DocsSnippetsTest {
           .map(slug -> Path.of("docs/src/content/docs", slug + ".mdx"))
           .toList();
 
-  /** Every line a shell, JSON or YAML fence may hold; comments are free. */
+  /** Every line a shell, JSON or YAML fence may hold. */
   private static final Map<String, Set<String>> ALLOWED_LINES =
       Map.of(
           "bash",
@@ -102,12 +102,7 @@ class DocsSnippetsTest {
         continue;
       }
       assertThat(ALLOWED_LINES).as("language of a fence").containsKey(fence.lang());
-      assertThat(
-              fence
-                  .body()
-                  .lines()
-                  .map(String::strip)
-                  .filter(line -> !line.isEmpty() && !line.startsWith("#")))
+      assertThat(fence.body().lines().map(String::strip))
           .allSatisfy(line -> assertThat(ALLOWED_LINES.get(fence.lang())).contains(line));
     }
   }
@@ -151,9 +146,10 @@ class DocsSnippetsTest {
     assertThat(imports).isNotEmpty();
     for (var embedded : imports) {
       assertThat(Path.of(embedded.group(2))).isRegularFile();
-      // Snippet cuts to the snippet markers; Code shows a file that has none.
+      String lang = embedded.group(2).endsWith(".kts") ? "kotlin" : "java";
+      // Only Snippet cuts to the snippet markers: Code would print them.
       assertThat(source)
-          .containsPattern("<(Snippet source|Code code)=\\{" + embedded.group(1) + "\\} ");
+          .contains("<Snippet source={" + embedded.group(1) + "} lang=\"" + lang + "\" />");
     }
   }
 
@@ -161,7 +157,7 @@ class DocsSnippetsTest {
   void everyDocsExampleIsShownByAPage() {
     List<String> shown = pages().map(DocsSnippets::read).toList();
 
-    assertThat(DocsSnippets.files(DOCS_EXAMPLES, ""))
+    assertThat(DocsSnippets.files(DOCS_EXAMPLES))
         .filteredOn(file -> !file.endsWith("Stubs.java"))
         .isNotEmpty()
         .allSatisfy(
