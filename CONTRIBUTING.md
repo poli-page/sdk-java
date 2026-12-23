@@ -47,6 +47,13 @@ POLI_CONTRACT=/tmp/contract.json ./mvnw test
 Without `POLI_CONTRACT` the contract tests fail. Every case must pass: there is
 no list of cases allowed to fail.
 
+`CensusTest` runs the census published beside that contract. It fails when a
+public method, a param or an error code of the files `surface.map` lists is
+missing from the SDK, or is not in the contract. It needs Python 3.9 or later
+(`python3`, `python` on Windows; `POLI_PYTHON` names another one) and network
+access: it downloads the census from the pinned commit and installs its
+grammars in a virtual environment under `target/census/`.
+
 ## Documentation snippets
 
 The Java and Kotlin code of `README.md` and of the Install, Quick start,
