@@ -1,6 +1,7 @@
 package page.poli.sdk.input;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
@@ -10,6 +11,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import page.poli.sdk.model.Orientation;
 import page.poli.sdk.model.PageFormat;
 
@@ -30,6 +33,17 @@ class RenderInputFieldsTest {
             "orientation",
             "locale",
             "idempotencyKey");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"", "   "})
+  void rejects_a_blank_project(String project) {
+    RenderInput.Builder builder =
+        RenderInput.builder().project(project).template("invoice").data(Map.of());
+
+    assertThatThrownBy(builder::build)
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("project must not be blank");
   }
 
   @Test

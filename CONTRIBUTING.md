@@ -24,6 +24,8 @@ pass. Each public method has a corresponding test in
 
 We ship the Maven Wrapper (`./mvnw`) so contributors don't need a
 system-wide Maven install. CI fails on any format or test violation.
+Every command that runs the tests (`test`, `verify`, `deploy`) needs
+`POLI_CONTRACT` set: see below.
 
 Optional: Spotless can auto-format with `./mvnw spotless:apply`.
 
@@ -37,12 +39,13 @@ Dependabot proposes each new version. Locally, download that version's
 `contract.json` and point `POLI_CONTRACT` at it:
 
 ```bash
-POLI_CONTRACT=/path/to/contract.json ./mvnw test
+sha=$(cut -d' ' -f1 api-contract.pin)
+curl -fsSL -o /tmp/contract.json "https://raw.githubusercontent.com/poli-page/api-contract/$sha/contract.json"
+POLI_CONTRACT=/tmp/contract.json ./mvnw test
 ```
 
-Without `POLI_CONTRACT` the contract tests are skipped (and fail when `CI` is
-set). `src/test/resources/contract-skip.json` lists the case ids allowed to
-fail, each with its reason.
+Without `POLI_CONTRACT` the contract tests fail. Every case must pass: there is
+no list of cases allowed to fail.
 
 ## Integration tests
 
@@ -75,9 +78,10 @@ are immutable — a version can never be deleted or replaced.
    Check that the pinned API contract has the release's major.minor:
    `./scripts/check-contract-version.sh X.Y.Z`.
 5. Optional local dry run (needs the release GPG key): build the signed
-   bundle without uploading anything:
+   bundle without uploading anything, with `contract.json` downloaded as in
+   [API contract tests](#api-contract-tests):
    ```bash
-   ./mvnw -B -P release -Dcentral.skipUpload=true deploy
+   POLI_CONTRACT=/tmp/contract.json ./mvnw -B -P release -Dcentral.skipUpload=true deploy
    ```
    The bundle is written to `target/central-publishing/central-bundle.zip`.
    Add `-Djapicmp.skip=true` only if nothing is on Central yet.
