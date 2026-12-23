@@ -1,0 +1,21 @@
+{
+  "sdk": "java",
+  "files": [
+    "src/main/java/page/poli/sdk/Render.java",
+    "src/main/java/page/poli/sdk/RenderAsync.java",
+    "src/main/java/page/poli/sdk/Documents.java",
+    "src/main/java/page/poli/sdk/DocumentsAsync.java",
+    "src/main/java/page/poli/sdk/Auth.java",
+    "src/main/java/page/poli/sdk/AuthAsync.java",
+    "src/main/java/page/poli/sdk/input/RenderInput.java",
+    "src/main/java/page/poli/sdk/model/ThumbnailOptions.java"
+  ],
+  "types": {
+    "render": ["Render", "RenderAsync"],
+    "documents": ["Documents", "DocumentsAsync"],
+    "auth": ["Auth", "AuthAsync"]
+  },
+  "codes": ["src/main/java/page/poli/sdk/PoliPageErrorCode.java"],
+  "params": { "ThumbnailOptions": "thumbnails" },
+  "localParams": ["idempotencyKey"]
+}
