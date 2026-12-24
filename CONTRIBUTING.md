@@ -54,6 +54,20 @@ missing from the SDK, or is not in the contract. It needs Python 3.9 or later
 access: it downloads the census from the pinned commit and installs its
 grammars in a virtual environment under `target/census/`.
 
+## Reference pages
+
+`scripts/extract-api/` generates the reference pages of the docs site. The
+method, param and error code names come from the contract's `contract.json`
+(`POLI_CONTRACT`, or else the pinned commit), the signatures and descriptions
+from the Java sources and their Javadoc; each method's summary, return value
+and error list are written in `main.ts`. It fails on a census name it cannot
+document, and on a param without Javadoc.
+
+`DocsCoverageTest` runs it, then the contract's `check-consumer.py docs`. It
+needs Node 22.18 or later, git, Python and network access. The checker reads
+the last release from the git history: a shallow clone needs
+`git fetch --unshallow --tags`, which the test runs itself when `CI` is set.
+
 ## Documentation snippets
 
 The Java and Kotlin code of `README.md` and of the Install, Quick start,

@@ -4,21 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import page.poli.sdk.Processes;
 import page.poli.sdk.Processes.Result;
 
 /**
@@ -35,24 +28,23 @@ import page.poli.sdk.Processes.Result;
  */
 class CensusTest {
 
-  private static final boolean WINDOWS = System.getProperty("os.name").startsWith("Windows");
-
-  private static final Path ROOT = Path.of("").toAbsolutePath();
+  private static final Path ROOT = ContractRepo.ROOT;
 
   private static Path census;
   private static Path python;
 
   @BeforeAll
   static void install() throws Exception {
-    String sha = Files.readAllLines(ROOT.resolve("api-contract.pin")).get(0).split(" ")[0];
-    census = ROOT.resolve("target/census").resolve(sha);
-    fetch(sha, "census.py", "requirements.txt", "queries/java.scm");
+    Path pinned =
+        ContractRepo.fetch(
+            "census/census.py", "census/requirements.txt", "census/queries/java.scm");
+    census = pinned.resolve("census");
 
-    String system = System.getenv().getOrDefault("POLI_PYTHON", WINDOWS ? "python" : "python3");
-    Path venv = census.resolve("venv");
-    succeed(system, "-m", "venv", venv.toString());
-    python = venv.resolve(WINDOWS ? "Scripts/python.exe" : "bin/python");
-    succeed(
+    Path venv = pinned.resolve("venv");
+    ContractRepo.succeed(ROOT, ContractRepo.PYTHON, "-m", "venv", venv.toString());
+    python = ContractRepo.venvPython(venv);
+    ContractRepo.succeed(
+        ROOT,
         python.toString(),
         "-m",
         "pip",
@@ -91,59 +83,12 @@ class CensusTest {
     assertThat(result.exit()).isEqualTo(1);
   }
 
-  private static void fetch(String sha, String... files) throws Exception {
-    HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build();
-    for (String file : files) {
-      Path target = census.resolve(file);
-      // A commit never changes, so a file already downloaded from it is the right one.
-      if (Files.exists(target)) {
-        continue;
-      }
-      URI uri =
-          URI.create(
-              "https://raw.githubusercontent.com/poli-page/api-contract/"
-                  + sha
-                  + "/census/"
-                  + file);
-      Files.createDirectories(target.getParent());
-      // Moved into place once whole: an interrupted write is never reused.
-      Path part = Files.createTempFile(target.getParent(), "download", ".part");
-      Files.write(part, download(http, uri));
-      Files.move(part, target, StandardCopyOption.ATOMIC_MOVE);
-    }
-  }
-
-  // Like the workflows' `curl --retry 3`: a network error, a 429 or a 5xx is tried again.
-  private static byte[] download(HttpClient http, URI uri) throws Exception {
-    HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(30)).build();
-    for (int retry = 0; ; retry++) {
-      try {
-        HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
-        int status = response.statusCode();
-        if (retry == 3 || (status != 429 && status < 500)) {
-          assertThat(status).as("GET %s", uri).isEqualTo(200);
-          return response.body();
-        }
-      } catch (IOException e) {
-        if (retry == 3) {
-          throw e;
-        }
-      }
-      Thread.sleep(Duration.ofSeconds(1L << retry).toMillis());
-    }
-  }
-
   private static Result census(Path directory) throws Exception {
-    return run(directory, python.toString(), census.resolve("census.py").toString(), "surface.map");
-  }
-
-  private static void succeed(String... command) throws Exception {
-    Result result = run(ROOT, command);
-    assertThat(result.exit()).as(result.output()).isZero();
-  }
-
-  private static Result run(Path directory, String... command)
-      throws IOException, InterruptedException {
-    return Processes.run(new ProcessBuilder(command).directory(directory.toFile()));
+    return ContractRepo.run(
+        directory,
+        Map.of(),
+        python.toString(),
+        census.resolve("census.py").toString(),
+        "surface.map");
   }
 }

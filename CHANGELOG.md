@@ -48,6 +48,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `scripts/check-contract-version.sh`, which the Release workflow runs, also
   refuses a release that removes a public symbol of the last one without a
   major bump (a minor bump while on `0.x`).
+- The reference pages take their method, param and error code names from the
+  API contract's census. `render().preview` and `auth().whoami` get a page and
+  an example, and the errors page lists every code of the contract.
+- `./mvnw test` also checks the docs coverage (`DocsCoverageTest`), which
+  needs Node 22.18 or later and git.
 - `./mvnw test` also runs the API contract's census (`surface.map`,
   `CensusTest`), which needs Python 3.9 or later.
 - CI, the integration tests and the Release workflow run the API contract
