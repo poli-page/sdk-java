@@ -54,6 +54,15 @@ class ExamplesTest {
   private enum Exchange {
     RENDER("POST /v1/render", 200, DESCRIPTOR),
     PDF_DOWNLOAD("GET /pdf", 200, PDF),
+    RENDER_PREVIEW("POST /v1/preview", 200, "<p>preview</p>"),
+    ME(
+        "GET /v1/me",
+        200,
+        "{\"auth\":{\"mode\":\"api-key\"},"
+            + "\"key\":{\"id\":\"key_1\",\"name\":\"ci\",\"prefix\":\"pp_sandbox\","
+            + "\"preview\":\"pp_sandbox_0000\",\"createdAt\":\"2026-01-01T00:00:00Z\"},"
+            + "\"org\":{\"id\":\"org_1\",\"slug\":\"acme\",\"name\":\"Acme\","
+            + "\"tier\":\"free\",\"lifecycleStatus\":\"active\"}}"),
     GET("GET /v1/documents/doc_abc123", 200, DESCRIPTOR),
     GET_DELETED("GET /v1/documents/doc_abc123", 410, "{\"error\":\"DOCUMENT_GONE\"}"),
     DELETE("DELETE /v1/documents/doc_abc123", 204, ""),
@@ -106,6 +115,8 @@ class ExamplesTest {
         arguments("render-pdf-stream.java", renderPdf),
         arguments("render-to-file.java", renderPdf),
         arguments("render-document.java", List.of(Exchange.RENDER)),
+        arguments("render-preview.java", List.of(Exchange.RENDER_PREVIEW)),
+        arguments("auth-whoami.java", List.of(Exchange.ME)),
         arguments("documents-get.java", List.of(Exchange.GET)),
         arguments("documents-delete.java", List.of(Exchange.DELETE, Exchange.GET_DELETED)),
         arguments("documents-preview.java", List.of(Exchange.PREVIEW)),

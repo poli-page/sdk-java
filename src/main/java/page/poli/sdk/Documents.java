@@ -94,7 +94,8 @@ public final class Documents {
    * none set, the body is {@code {}}.
    *
    * @param id the document ID
-   * @param options the thumbnail options
+   * @param options optional width, format (jpeg, webp, png), quality (jpeg only) and page filter;
+   *     unset options are not sent
    * @return list of generated thumbnails
    * @throws PoliPageException on any non-2xx response after retries, or transport failure
    */
@@ -165,7 +166,8 @@ public final class Documents {
    * given: a hash that is not 64 lowercase hex characters gets the API's {@code 400
    * VALIDATION_ERROR}.
    *
-   * @param sha256 the hash to look up
+   * @param sha256 the hash to look up: 64 lowercase hex characters, sent as given; anything else
+   *     gets {@code VALIDATION_ERROR} from the API
    * @return the matches
    * @throws PoliPageException on any non-2xx response after retries, or transport failure
    */
