@@ -45,6 +45,12 @@ public final class PoliPageErrorCode {
   public static final String API_KEY_EXPIRED = "API_KEY_EXPIRED";
 
   /**
+   * HTTP 401. The API key is a personal key of a user whose account is scheduled for deletion.
+   * Never retried.
+   */
+  public static final String ACCOUNT_DELETION_SCHEDULED = "ACCOUNT_DELETION_SCHEDULED";
+
+  /**
    * HTTP 403. The API key's organization or environment does not match the resource: a document of
    * another organization, or of another environment than the key's.
    */
@@ -103,6 +109,12 @@ public final class PoliPageErrorCode {
   public static final String ORGANIZATION_PURGED = "ORGANIZATION_PURGED";
 
   /**
+   * HTTP 401. The organization is scheduled for deletion: every API key of it is refused, reads
+   * included. Never retried.
+   */
+  public static final String ORGANIZATION_DELETION_SCHEDULED = "ORGANIZATION_DELETION_SCHEDULED";
+
+  /**
    * HTTP 503. A write while the organization's storage is being migrated (Free to paid) or
    * switched; refused until it ends.
    */
@@ -118,6 +130,9 @@ public final class PoliPageErrorCode {
 
   /** HTTP 404. No project with this slug in the key's organization. */
   public static final String PROJECT_NOT_FOUND = "PROJECT_NOT_FOUND";
+
+  /** HTTP 404. The environment is unknown or deleted. */
+  public static final String ENVIRONMENT_NOT_FOUND = "ENVIRONMENT_NOT_FOUND";
 
   /**
    * HTTP 404. The project has no published copy in the key's environment: it was never published
@@ -224,6 +239,15 @@ public final class PoliPageErrorCode {
 
   /** HTTP 504. The rendering engine's measurement time budget expired. */
   public static final String RENDER_TIMEOUT = "RENDER_TIMEOUT";
+
+  /** HTTP 500. The lookup of the organization's storage bucket failed. Retried like any 5xx. */
+  public static final String STORAGE_ERROR = "STORAGE_ERROR";
+
+  /**
+   * HTTP 500. On a render or a preview, the published copy lists the template but its HTML is
+   * missing. Retried like any 5xx.
+   */
+  public static final String TEMPLATE_HTML_MISSING = "TEMPLATE_HTML_MISSING";
 
   // -- SDK-internal -----------------------------------------------------
 

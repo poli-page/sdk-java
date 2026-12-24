@@ -55,7 +55,14 @@ class PoliPageErrorCodeTest {
           "PROJECT_ACCESS_REQUIRES_PRO",
           // Added by the document integrity proof.
           "PROOF_NOT_AVAILABLE",
-          "PROOF_SIGNING_UNAVAILABLE");
+          "PROOF_SIGNING_UNAVAILABLE",
+          // Added by the account and organization deletion delay.
+          "ACCOUNT_DELETION_SCHEDULED",
+          "ORGANIZATION_DELETION_SCHEDULED",
+          // Declared by the shared contract (contract v0.29.0).
+          "ENVIRONMENT_NOT_FOUND",
+          "STORAGE_ERROR",
+          "TEMPLATE_HTML_MISSING");
 
   private static final List<String> SDK_CODES =
       List.of(
@@ -82,8 +89,8 @@ class PoliPageErrorCodeTest {
   }
 
   @Test
-  void known_codes_are_exactly_the_38_api_codes_plus_the_sdk_codes() throws Exception {
-    assertThat(API_CODES).hasSize(38).doesNotHaveDuplicates();
+  void known_codes_are_exactly_the_api_codes_plus_the_sdk_codes() throws Exception {
+    assertThat(API_CODES).hasSize(43).doesNotHaveDuplicates();
 
     List<String> expected = new ArrayList<>(API_CODES);
     expected.addAll(SDK_CODES);
