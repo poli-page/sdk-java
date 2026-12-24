@@ -41,7 +41,23 @@ export async function readContract(root: string): Promise<Contract> {
   if (path) return JSON.parse(readFileSync(path, 'utf8')) as Contract;
   const sha = readFileSync(join(root, 'api-contract.pin'), 'utf8').split(' ')[0];
   const url = `https://raw.githubusercontent.com/poli-page/api-contract/${sha}/contract.json`;
-  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-  if (!response.ok) throw new Error(`extractor: GET ${url} answered ${response.status}`);
-  return (await response.json()) as Contract;
+  return JSON.parse(await download(url)) as Contract;
 }
+
+// Like the workflows' `curl --retry 3`: a network error, a 429 or a 5xx is tried again.
+async function download(url: string): Promise<string> {
+  for (let retry = 0; ; retry++) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+      if (response.ok) return await response.text();
+      if (retry === 3 || (response.status !== 429 && response.status < 500)) {
+        throw new HttpError(`extractor: GET ${url} answered ${response.status}`);
+      }
+    } catch (error) {
+      if (retry === 3 || error instanceof HttpError) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** retry));
+  }
+}
+
+class HttpError extends Error {}

@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -45,6 +46,12 @@ class DocsCoverageTest {
     String path = System.getenv("POLI_CONTRACT");
     assertThat(path).as("POLI_CONTRACT must name contract.json").isNotBlank();
     contract = Path.of(path).toAbsolutePath();
+    Result node =
+        ContractRepo.run(
+            ROOT, Map.of(), "node", "-p", "process.version + ' ' + process.features.typescript");
+    assertThat(node.output().strip())
+        .as("the extractor needs a Node that runs TypeScript as is: 22.18 or later")
+        .endsWith(" strip");
     checker = ContractRepo.fetch("check-consumer.py").resolve("check-consumer.py");
 
     Result extracted = extract(contract);
@@ -87,7 +94,14 @@ class DocsCoverageTest {
           errors.mdx | a key without the pp_ prefix
           errors.mdx | "code":"STORAGE_ERROR","when":"HTTP 500. The lookup of the organization's storage bucket failed. Retried like any 5xx."
           errors.mdx | "code":"unknown_error"
-          client.mdx | [`authAsync()`](./methods/auth-whoami/)
+          errors.mdx | JSON that does not fit the expected type gets this code too
+          client.mdx | [`render()`](../methods/render-pdf/)
+          client.mdx | [`authAsync()`](../methods/auth-whoami/)
+          client.mdx | [`renderToFile`](../methods/render-to-file/)
+          methods/render-preview.mdx | Fields of `RenderInput`, set through `RenderInput.builder()`.
+          methods/render-preview.mdx | "code":"RATE_LIMIT_EXCEEDED"
+          methods/documents-thumbnails.mdx | "code":"RATE_LIMIT_EXCEEDED"
+          types.mdx | Result of render().preview and documents().preview.
           _meta.json | "slug": "auth-whoami"
           """)
   void a_page_takes_its_names_from_the_census_and_its_docs_from_the_sources(
@@ -145,6 +159,90 @@ class DocsCoverageTest {
   }
 
   @Test
+  void the_extractor_refuses_a_param_without_javadoc(@TempDir Path dir) throws Exception {
+    Path root = copyOfTheInputs(dir);
+    Path input = root.resolve("src/main/java/page/poli/sdk/input/RenderInput.java");
+    String source = Files.readString(input);
+    Files.writeString(input, source.replace("@param template ", "@param templat "));
+
+    Result result = extract(root, Map.of("POLI_CONTRACT", contract.toString()));
+
+    assertThat(result.exit()).as(result.output()).isNotZero();
+    assertThat(result.output())
+        .contains("extractor: no Javadoc for the param template of render.pdf");
+  }
+
+  @ParameterizedTest(name = "answers {0}: exit {1} after {2} requests")
+  @CsvSource(
+      delimiter = '|',
+      textBlock =
+          """
+          503,429,0,200 | 0 | 4
+          503,503,503,503 | 1 | 4
+          404 | 1 | 1
+          """)
+  void the_contract_download_is_retried_like_the_workflows_curl(
+      String answers, int exit, int requests, @TempDir Path dir) throws Exception {
+    Path root = copyOfTheInputs(dir);
+    // Replaces fetch and the waits between the tries; the answer 0 is a dropped connection.
+    Path stub =
+        Files.writeString(
+            dir.resolve("stub.mjs"),
+            """
+            import { readFileSync } from 'node:fs';
+            const answers = process.env.STUB_ANSWERS.split(',').map(Number);
+            const wait = globalThis.setTimeout;
+            globalThis.setTimeout = (done) => wait(done, 0);
+            globalThis.fetch = async () => {
+              const status = answers.shift();
+              console.log('request answered', status);
+              if (status === 0) throw new TypeError('fetch failed');
+              return new Response(readFileSync(process.env.STUB_CONTRACT), { status });
+            };
+            """);
+
+    Result result =
+        extract(
+            root,
+            Map.of(
+                "POLI_CONTRACT",
+                "",
+                "NODE_OPTIONS",
+                "--import=" + stub.toUri(),
+                "STUB_ANSWERS",
+                answers,
+                "STUB_CONTRACT",
+                contract.toString()));
+
+    assertThat(result.exit()).as(result.output()).isEqualTo(exit);
+    assertThat(result.output().lines().filter(line -> line.startsWith("request answered")))
+        .as(result.output())
+        .hasSize(requests);
+  }
+
+  /** The extractor and all it reads, in a directory where a test can change them. */
+  private static Path copyOfTheInputs(Path dir) throws IOException {
+    Path root = dir.resolve("sdk");
+    for (String input :
+        List.of(
+            "scripts/extract-api",
+            "src/main/java",
+            "examples",
+            "surface.map",
+            "api-contract.pin",
+            "pom.xml")) {
+      try (Stream<Path> files = Files.walk(ROOT.resolve(input))) {
+        for (Path file : files.filter(Files::isRegularFile).toList()) {
+          Path target = root.resolve(ROOT.relativize(file).toString());
+          Files.createDirectories(target.getParent());
+          Files.copy(file, target);
+        }
+      }
+    }
+    return root;
+  }
+
+  @Test
   void a_shallow_clone_gets_the_history_and_the_tags(@TempDir Path dir) throws Exception {
     Path origin = Files.createDirectory(dir.resolve("origin"));
     ContractRepo.succeed(origin, "git", "init", "--quiet");
@@ -194,10 +292,10 @@ class DocsCoverageTest {
   }
 
   private static Result extract(Path contractFile) throws Exception {
-    return ContractRepo.run(
-        ROOT,
-        Map.of("POLI_CONTRACT", contractFile.toString()),
-        "node",
-        "scripts/extract-api/main.ts");
+    return extract(ROOT, Map.of("POLI_CONTRACT", contractFile.toString()));
+  }
+
+  private static Result extract(Path root, Map<String, String> environment) throws Exception {
+    return ContractRepo.run(root, environment, "node", "scripts/extract-api/main.ts");
   }
 }

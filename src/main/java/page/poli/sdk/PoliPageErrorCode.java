@@ -292,7 +292,8 @@ public final class PoliPageErrorCode {
   /**
    * A 2xx API answer whose body is not JSON, from a method that expects JSON: something between the
    * SDK and the API (a proxy, a captive portal) answered. The error keeps the real 2xx status and
-   * the {@code x-request-id}; {@code toPayload()} answers {@code 502}. Never retried.
+   * the {@code x-request-id}; {@code toPayload()} answers {@code 502}. JSON that does not fit the
+   * expected type gets this code too, with a message naming the type. Never retried.
    */
   public static final String INVALID_RESPONSE = "invalid_response";
 

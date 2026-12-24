@@ -57,6 +57,7 @@ interface Method extends Entry {
   readonly displayName: string; // e.g. "render().pdf"
   readonly signature: string;
   readonly params: readonly Param[];
+  readonly takesInput: boolean; // params are the fields of its RenderInput
 }
 
 interface ErrorRow {
@@ -81,10 +82,11 @@ const WRITE_GATE_ERRORS = ['ORGANIZATION_PAYMENT_GRACE', 'ORGANIZATION_CANCELLED
 // Server and transport codes of every API call. `unknown_error` is an error
 // body without a code; `aborted` is a caller interrupt.
 const SERVER_ERRORS = ['STORAGE_ACCESS_DENIED', 'INTERNAL_ERROR', 'unknown_error', 'timeout', 'network_error', 'aborted'];
-// POST /v1/render. The per-credential rate limiter is mounted on /v1/render*
-// only. MISSING_DATA, MISSING_TEMPLATE_SLUG, PROJECT_REQUIRED_FOR_DOCUMENT and
-// ENVIRONMENT_MISMATCH are left out: RenderInput always sends a non-blank
-// project and template and a data object, and never an environment.
+// POST /v1/render. RATE_LIMIT_EXCEEDED: of the routes the SDK calls, the API
+// limits the rate of this one, /v1/preview and the thumbnails. MISSING_DATA,
+// MISSING_TEMPLATE_SLUG, PROJECT_REQUIRED_FOR_DOCUMENT and ENVIRONMENT_MISMATCH
+// are left out: RenderInput always sends a non-blank project and template and a
+// data object, and never an environment.
 const RENDER_DOCUMENT_ERRORS = [
   ...AUTH_ERRORS, ...WRITE_GATE_ERRORS,
   'RATE_LIMIT_EXCEEDED', 'VALIDATION_ERROR', 'RENDER_BODY_TOO_LARGE',
@@ -96,8 +98,9 @@ const RENDER_DOCUMENT_ERRORS = [
 // The render, then the presigned-URL download: DOWNLOAD_FAILED for a non-2xx
 // answer, no answer or a body cut mid-way; aborted is already listed.
 const RENDER_PDF_ERRORS = [...RENDER_DOCUMENT_ERRORS, 'DOWNLOAD_FAILED'];
-// POST /v1/preview: the render's codes without the quota's (nothing is stored);
-// its answer is HTML, read as text, so never invalid_response.
+// POST /v1/preview: the render's codes, the write gate's and the rate limiter's
+// included, without the quota's (nothing is stored); its answer is HTML, read as
+// text, so never invalid_response.
 const RENDER_PREVIEW_ERRORS = RENDER_DOCUMENT_ERRORS.filter(
   (code) => !['QUOTA_EXCEEDED', 'OVERAGE_CAP_EXCEEDED', 'invalid_response'].includes(code),
 );
@@ -154,7 +157,7 @@ const ENTRIES: Readonly<Record<string, Entry>> = {
     errorCodes: [
       ...AUTH_ERRORS, ...WRITE_GATE_ERRORS,
       'DOCUMENT_NOT_FOUND', 'FORBIDDEN', 'DOCUMENT_GONE', 'THUMBNAILS_NOT_AVAILABLE',
-      'VALIDATION_ERROR', 'QUOTA_EXCEEDED', 'OVERAGE_CAP_EXCEEDED',
+      'RATE_LIMIT_EXCEEDED', 'VALIDATION_ERROR', 'QUOTA_EXCEEDED', 'OVERAGE_CAP_EXCEEDED',
       ...SERVER_ERRORS, 'invalid_response',
     ],
   },
@@ -206,7 +209,7 @@ const TYPES = [
   { name: 'DocumentsAsync', kind: 'class', summary: 'Asynchronous counterpart of Documents.' },
   { name: 'RenderInput', kind: 'record', summary: 'Render against a stored project + template by slug, using the copy published in the API key\'s environment. project, template, data required; metadata, format, orientation, locale optional. Constructed via builder().' },
   { name: 'DocumentDescriptor', kind: 'record', summary: 'Stored document descriptor returned by render().document and documents().get. Includes documentId, environment (any environment name), sha256 (null when the API has none), presignedPdfUrl (15-minute TTL), metadata.' },
-  { name: 'DocumentPreviewResult', kind: 'record', summary: 'Result of documents().preview. Carries html and pageCount.' },
+  { name: 'DocumentPreviewResult', kind: 'record', summary: 'Result of render().preview and documents().preview. Carries html and pageCount.' },
   { name: 'DocumentProofResult', kind: 'record', summary: 'Result of documents().proof: proof (DocumentProof, with DocumentProofDocument and DocumentProofHashes) and the same payload signed as a compact JWS.' },
   { name: 'VerifyResult', kind: 'record', summary: 'Result of documents().verify: matches, a list of IntegrityMatch (documentId, projectSlug, templateSlug, environment, createdAt, state).' },
   { name: 'Thumbnail', kind: 'record', summary: 'One page thumbnail: page (1-based), width, height, contentType, base64-encoded data.' },
@@ -247,6 +250,10 @@ function assertEntriesMatchCensus(contract: Contract): void {
   }
 }
 
+function takesInput(method: JavaMethod): boolean {
+  return method.args.some((arg) => arg.type === 'RenderInput');
+}
+
 // One row per census param: a method argument, or a field of its RenderInput.
 // Without a census entry (renderToFile), one row per argument.
 function paramRows(
@@ -255,16 +262,16 @@ function paramRows(
   surface: SurfaceMap,
   renderInput: JavaRecord,
 ): Param[] {
-  const row = (value: JavaValue, required: boolean, docs: ReadonlyMap<string, string>): Param => ({
-    name: value.name,
-    type: value.type,
-    required,
-    description: docs.get(value.name) ?? '',
-  });
+  const row = (value: JavaValue, required: boolean, docs: ReadonlyMap<string, string>): Param => {
+    const description = docs.get(value.name);
+    if (!description) {
+      throw new Error(`extractor: no Javadoc for the param ${value.name} of ${census?.method ?? method.name}`);
+    }
+    return { name: value.name, type: value.type, required, description };
+  };
   if (!census) return method.args.map((arg) => row(arg, true, method.paramDocs));
 
-  const takesInput = method.args.some((arg) => arg.type === 'RenderInput');
-  const fields = takesInput ? renderInput.components : [];
+  const fields = takesInput(method) ? renderInput.components : [];
   const rows = census.params.map((param) => {
     const arg = method.args.find((a) => a.name === param.name || surface.params[a.type] === param.name);
     if (arg) return row(arg, param.required, method.paramDocs);
@@ -293,12 +300,14 @@ function buildMethods(contract: Contract, surface: SurfaceMap): Method[] {
     const method = javaMethod(readJava(file), member!);
     if (!method) throw new Error(`extractor: no documented Java method for ${name}`);
     const args = method.args.map((a) => `${a.type} ${a.name}`).join(', ');
+    const census = contract.sdkMethods.find((m) => m.method === name);
     return {
       ...entry,
       slug: name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace('.', '-').toLowerCase(),
       displayName: namespace ? `${namespace}().${member}` : name,
       signature: `${method.returnType} ${method.name}(${args})`,
-      params: paramRows(method, contract.sdkMethods.find((m) => m.method === name), surface, renderInput),
+      params: paramRows(method, census, surface, renderInput),
+      takesInput: census !== undefined && takesInput(method),
     };
   });
 }
@@ -320,9 +329,12 @@ function buildErrors(contract: Contract, surface: SurfaceMap): Errors {
 function methodMdx(m: Method): string {
   const example = readFileSync(join(EXAMPLES_DIR, `${m.slug}.java`), 'utf8').trimEnd();
   const description = escapeFrontmatter(firstSentence(m.summary));
+  const paramsNote = m.takesInput
+    ? 'Fields of `RenderInput`, set through `RenderInput.builder()`.\n\n'
+    : '';
   const paramsBlock = m.params.length === 0
     ? ''
-    : `\n## Parameters\n\n<ParamsTable params={${JSON.stringify(m.params)}} />\n`;
+    : `\n## Parameters\n\n${paramsNote}<ParamsTable params={${JSON.stringify(m.params)}} />\n`;
   const errorsBlock = m.errorCodes.length === 0
     ? ''
     : `\n## Errors\n\n<ErrorTable errors={${JSON.stringify(
@@ -381,14 +393,14 @@ The client is built via the static \`builder()\` method. The only required field
 
 The client exposes six cached facade instances:
 
-- [\`render()\`](./methods/render-pdf/) — blocking render facade (PDF, stream, document, preview).
-- [\`renderAsync()\`](./methods/render-pdf/) — asynchronous counterpart; methods return \`CompletableFuture<T>\`.
-- [\`documents()\`](./methods/documents-get/) - blocking stored-documents facade (get, preview, thumbnails, delete, proof, verify).
-- [\`documentsAsync()\`](./methods/documents-get/) — asynchronous counterpart.
-- [\`auth()\`](./methods/auth-whoami/): blocking identity facade (whoami).
-- [\`authAsync()\`](./methods/auth-whoami/): asynchronous counterpart.
+- [\`render()\`](../methods/render-pdf/) — blocking render facade (PDF, stream, document, preview).
+- [\`renderAsync()\`](../methods/render-pdf/) — asynchronous counterpart; methods return \`CompletableFuture<T>\`.
+- [\`documents()\`](../methods/documents-get/) - blocking stored-documents facade (get, preview, thumbnails, delete, proof, verify).
+- [\`documentsAsync()\`](../methods/documents-get/) — asynchronous counterpart.
+- [\`auth()\`](../methods/auth-whoami/): blocking identity facade (whoami).
+- [\`authAsync()\`](../methods/auth-whoami/): asynchronous counterpart.
 
-The convenience helpers [\`renderToFile\`](./methods/render-to-file/) and \`renderToFileAsync\` live directly on \`PoliPageClient\`.
+The convenience helpers [\`renderToFile\`](../methods/render-to-file/) and \`renderToFileAsync\` live directly on \`PoliPageClient\`.
 
 ## See also
 - [Types](../types/)

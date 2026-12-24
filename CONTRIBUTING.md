@@ -61,7 +61,7 @@ method, param and error code names come from the contract's `contract.json`
 (`POLI_CONTRACT`, or else the pinned commit), the signatures and descriptions
 from the Java sources and their Javadoc; each method's summary, return value
 and error list are written in `main.ts`. It fails on a census name it cannot
-document.
+document, and on a param without Javadoc.
 
 `DocsCoverageTest` runs it, then the contract's `check-consumer.py docs`. It
 needs Node 22.18 or later, git, Python and network access. The checker reads
