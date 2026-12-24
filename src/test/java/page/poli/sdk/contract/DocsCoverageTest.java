@@ -97,7 +97,8 @@ class DocsCoverageTest {
     return Stream.of(
         change(
             "a new method",
-            contract -> methods(contract).addObject().put("method", "render.fake").putArray("params"),
+            contract ->
+                methods(contract).addObject().put("method", "render.fake").putArray("params"),
             "extractor: no documentation entry for render.fake"),
         change(
             "a removed method",

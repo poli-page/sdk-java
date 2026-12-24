@@ -1,0 +1,47 @@
+// The names the reference is built from: the census of poli-page/api-contract
+// (contract.json) and surface.map, which points at the Java sources holding them.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export interface CensusParam {
+  readonly name: string;
+  readonly required: boolean;
+}
+
+export interface CensusMethod {
+  readonly method: string; // e.g. "render.pdf"
+  readonly params: readonly CensusParam[];
+}
+
+export interface Contract {
+  readonly sdkMethods: readonly CensusMethod[];
+  readonly reservedCodes: Readonly<Record<string, number>>;
+  readonly policy: {
+    readonly apiCodes: Readonly<Record<string, number>>;
+    readonly sdkErrors: Readonly<Record<string, unknown>>;
+  };
+}
+
+export interface SurfaceMap {
+  readonly files: readonly string[];
+  readonly types: Readonly<Record<string, readonly string[]>>; // namespace -> facades
+  readonly codes: readonly string[];
+  readonly params: Readonly<Record<string, string>>; // Java type -> census param
+  readonly localParams: readonly string[];
+}
+
+export function readSurfaceMap(root: string): SurfaceMap {
+  return JSON.parse(readFileSync(join(root, 'surface.map'), 'utf8')) as SurfaceMap;
+}
+
+// POLI_CONTRACT names contract.json, as for the tests; without it (the docs
+// build) the file is read from the commit api-contract.pin names.
+export async function readContract(root: string): Promise<Contract> {
+  const path = process.env['POLI_CONTRACT'];
+  if (path) return JSON.parse(readFileSync(path, 'utf8')) as Contract;
+  const sha = readFileSync(join(root, 'api-contract.pin'), 'utf8').split(' ')[0];
+  const url = `https://raw.githubusercontent.com/poli-page/api-contract/${sha}/contract.json`;
+  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  if (!response.ok) throw new Error(`extractor: GET ${url} answered ${response.status}`);
+  return (await response.json()) as Contract;
+}

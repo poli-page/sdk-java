@@ -212,7 +212,7 @@ public final class PoliPageErrorCode {
 
   /**
    * HTTP 429. Over a rate limit: on {@code /v1/render}, 120 requests per 60 seconds per API key.
-   * Has {@code Retry-After}.
+   * Has {@code Retry-After}. Retried.
    */
   public static final String RATE_LIMIT_EXCEEDED = "RATE_LIMIT_EXCEEDED";
 
@@ -220,7 +220,7 @@ public final class PoliPageErrorCode {
 
   /**
    * HTTP 500. Unexpected server error. The SDK also uses this code, with the real status, when an
-   * error body is not JSON.
+   * error body is not JSON or breaks off while read. Retried on a 5xx or a 429.
    */
   public static final String INTERNAL_ERROR = "INTERNAL_ERROR";
 
@@ -237,7 +237,7 @@ public final class PoliPageErrorCode {
    */
   public static final String STORAGE_ACCESS_DENIED = "STORAGE_ACCESS_DENIED";
 
-  /** HTTP 504. The rendering engine's measurement time budget expired. */
+  /** HTTP 504. The rendering engine's measurement time budget expired. Retried like any 5xx. */
   public static final String RENDER_TIMEOUT = "RENDER_TIMEOUT";
 
   /** HTTP 500. The lookup of the organization's storage bucket failed. Retried like any 5xx. */
@@ -251,22 +251,37 @@ public final class PoliPageErrorCode {
 
   // -- SDK-internal -----------------------------------------------------
 
-  /** Transport-level failure (DNS, refused, TLS, mid-stream socket). No HTTP status. */
+  /**
+   * Transport-level failure (DNS, refused, TLS, mid-stream socket). No HTTP status. Message {@code
+   * Network request failed}. Retried.
+   */
   public static final String NETWORK_ERROR = "network_error";
 
-  /** Per-request deadline elapsed. No HTTP status. */
+  /**
+   * An attempt, body included, did not complete within the client's {@code requestTimeout}. No HTTP
+   * status. Message {@code Request timed out after <ms>ms}. Retried.
+   */
   public static final String TIMEOUT = "timeout";
 
-  /** Caller-aborted (thread interruption or {@code CompletableFuture.cancel(true)}). */
+  /**
+   * Caller-aborted: thread interruption or {@code CompletableFuture.cancel(true)}, whose {@code
+   * CancellationException} has this error as cause. Message {@code Request was aborted}. Never
+   * retried.
+   */
   public static final String ABORTED = "aborted";
 
-  /** Builder-level validation failure (caught locally — never goes on the wire). */
+  /**
+   * Builder validation failed: a missing or blank {@code apiKey} gives {@code apiKey is required},
+   * a non-absolute {@code baseUrl}, etc. Thrown synchronously by {@code
+   * PoliPageClient.Builder.build()}; never goes on the wire.
+   */
   public static final String INVALID_OPTIONS = "invalid_options";
 
   /**
    * The presigned-URL download failed: a non-2xx storage answer (its status is the error's status,
-   * an expired URL gets 403) or no answer at all (status {@code 0}). Never retried. Uppercase like
-   * the API codes, as the SDK specification names it.
+   * an expired URL gets 403), message {@code Failed to download PDF: HTTP <status>}, or no answer
+   * at all (status {@code 0}), message {@code Failed to download PDF: network error}. Never
+   * retried. Uppercase like the API codes, as the SDK specification names it.
    */
   public static final String DOWNLOAD_FAILED = "DOWNLOAD_FAILED";
 
@@ -278,8 +293,9 @@ public final class PoliPageErrorCode {
   public static final String INVALID_RESPONSE = "invalid_response";
 
   /**
-   * {@code renderToFile} could not write the file. No HTTP status; the JDK's {@link
-   * java.io.IOException} is the cause, and the target file is left as it was. Never retried.
+   * {@code renderToFile} could not write the file, or {@code documents().verifyFile} could not read
+   * it. No HTTP status; the JDK's {@link java.io.IOException} is the cause, and a target file is
+   * left as it was. Never retried.
    */
   public static final String IO_ERROR = "io_error";
 
