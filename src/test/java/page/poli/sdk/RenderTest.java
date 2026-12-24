@@ -17,6 +17,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import java.io.IOException;
@@ -29,8 +31,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import page.poli.sdk.exception.PoliPageAuthException;
 import page.poli.sdk.exception.PoliPageDownloadException;
 import page.poli.sdk.exception.PoliPageException;
@@ -39,6 +45,7 @@ import page.poli.sdk.exception.PoliPageNotFoundException;
 import page.poli.sdk.exception.PoliPageRateLimitException;
 import page.poli.sdk.exception.PoliPageValidationException;
 import page.poli.sdk.input.RenderInput;
+import page.poli.sdk.model.Diagnostic;
 import page.poli.sdk.model.DocumentDescriptor;
 import page.poli.sdk.model.Orientation;
 import page.poli.sdk.model.PageFormat;
@@ -566,6 +573,63 @@ class RenderTest {
       DocumentDescriptor d = newClient(wm).render().document(simpleInput());
 
       assertThat(d.environment()).isEqualTo("staging");
+    }
+
+    static Stream<Arguments> diagnosticsCases() {
+      String clipped = "[{\"kind\":\"clipped\",\"message\":\"cut off\",\"elementId\":\"total\"}]";
+      String asset =
+          "[{\"kind\":\"missing-asset\",\"message\":\"not found\",\"path\":\"logo.png\"}]";
+      String font = "[{\"kind\":\"dropped-font\",\"message\":\"not loaded\",\"path\":\"a.woff2\"}]";
+      return Stream.of(
+          Arguments.of("an empty list", "[]", List.of(), "[]"),
+          Arguments.of(
+              "clipped",
+              clipped,
+              List.of(new Diagnostic("clipped", "cut off", "total", null)),
+              clipped),
+          Arguments.of(
+              "missing-asset",
+              asset,
+              List.of(new Diagnostic("missing-asset", "not found", null, "logo.png")),
+              asset),
+          Arguments.of(
+              "dropped-font",
+              font,
+              List.of(new Diagnostic("dropped-font", "not loaded", null, "a.woff2")),
+              font),
+          Arguments.of(
+              "an unknown kind with an unknown field",
+              "[{\"kind\":\"new-kind\",\"message\":\"m\",\"severity\":\"low\"}]",
+              List.of(new Diagnostic("new-kind", "m", null, null)),
+              "[{\"kind\":\"new-kind\",\"message\":\"m\"}]"),
+          Arguments.of("no field", null, null, null));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("diagnosticsCases")
+    void document_reads_diagnostics_and_writes_them_back(
+        String name, String sent, List<Diagnostic> read, String written, WireMockRuntimeInfo wm)
+        throws IOException {
+      String body =
+          sent == null
+              ? FULL_DESCRIPTOR_JSON
+              : FULL_DESCRIPTOR_JSON.replaceFirst("\\{", "{\"diagnostics\":" + sent + ",");
+      stubFor(
+          post(urlEqualTo("/v1/render"))
+              .willReturn(
+                  aResponse()
+                      .withStatus(200)
+                      .withHeader("Content-Type", "application/json")
+                      .withBody(body)));
+
+      DocumentDescriptor d = newClient(wm).render().document(simpleInput());
+
+      assertThat(d.diagnostics()).isEqualTo(read);
+      ObjectMapper plain = new ObjectMapper();
+      JsonNode back = plain.valueToTree(d);
+      // A null expectation means no key at all: a JSON null would be a NullNode.
+      assertThat(back.get("diagnostics"))
+          .isEqualTo(written == null ? null : plain.readTree(written));
     }
 
     @Test

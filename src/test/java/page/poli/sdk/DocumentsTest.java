@@ -206,6 +206,7 @@ class DocumentsTest {
 
       assertThat(tree.get("deleteAfter").asText()).isEqualTo("2026-12-27T10:00:00Z");
       assertThat(tree.get("storage").asText()).isEqualTo("ephemeral");
+      assertThat(d.diagnostics()).isNull();
     }
 
     @Test
@@ -909,6 +910,7 @@ class DocumentsTest {
       assertThat(d.sha256()).isNull();
       assertThat(d.deleteAfter()).isEmpty();
       assertThat(d.storage()).isNull();
+      assertThat(d.diagnostics()).isNull();
       assertThat(d.sizeBytes()).isEqualTo(1L);
       assertThat(d.createdAt()).isEqualTo("2026-01-01T00:00:00Z");
     }
