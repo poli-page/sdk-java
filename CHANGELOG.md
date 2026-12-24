@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `DocumentDescriptor.diagnostics()`: what a render did without failing (a
+  clipped element, a missing asset, a dropped font), as a list of
+  `Diagnostic` (`kind`, `message`, and `elementId` or `path`) on the
+  descriptor of `render().document(...)`. It is empty when the API reports
+  nothing and `null` when the API does not send the field, as on
+  `documents().get(id)`. `kind` is an open set: an unknown value is returned
+  unchanged. The descriptor's previous constructors keep working, with a
+  `null` `diagnostics`.
 - `DocumentDescriptor.deleteAfter()` (an `Optional<Instant>`, empty for a
   permanent document) and `DocumentDescriptor.storage()` (`"ephemeral"`,
   `"permanent"`, or any other value the API sends, unchanged), on the

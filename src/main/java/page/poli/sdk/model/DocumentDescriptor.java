@@ -1,6 +1,7 @@
 package page.poli.sdk.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParser;
@@ -15,6 +16,7 @@ import java.io.IOException;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -43,6 +45,11 @@ import org.jspecify.annotations.Nullable;
  * …). It is an open set: the SDK returns whatever the API sends, unchanged, and {@code null} when
  * the API does not send it.
  *
+ * <p>{@link #diagnostics} lists what the render did without failing (a clipped element, a missing
+ * asset, a dropped font), as sent on the response of {@code POST /v1/render}: an empty list when
+ * there is nothing to report, and {@code null} when the API does not send the field, as on {@code
+ * GET /v1/documents/{id}}.
+ *
  * <p>The matching shape on the Node SDK is {@code RawDocumentDescriptor}; the deployed API is the
  * source of truth when the two disagree.
  */
@@ -70,7 +77,9 @@ public record DocumentDescriptor(
         Optional<Instant> deleteAfter,
     @JsonProperty("storage") @Nullable String storage,
     @JsonProperty("presignedPdfUrl") String presignedPdfUrl,
-    @JsonProperty("expiresAt") String expiresAt) {
+    @JsonProperty("expiresAt") String expiresAt,
+    @JsonProperty("diagnostics") @JsonInclude(JsonInclude.Include.NON_NULL)
+        @Nullable List<Diagnostic> diagnostics) {
 
   /** A {@code null} {@code deleteAfter} reads as empty, never as {@code null}. */
   public DocumentDescriptor {
@@ -78,9 +87,58 @@ public record DocumentDescriptor(
   }
 
   /**
+   * Kept for compatibility with code written before {@code diagnostics} existed: the same as the
+   * canonical constructor with {@code diagnostics} {@code null}.
+   */
+  public DocumentDescriptor(
+      String documentId,
+      String organizationId,
+      @Nullable String projectId,
+      @Nullable String projectSlug,
+      @Nullable String templateId,
+      @Nullable String templateSlug,
+      String environment,
+      @Nullable String apiKeyId,
+      String format,
+      @Nullable String orientation,
+      @Nullable String locale,
+      int pageCount,
+      long sizeBytes,
+      @Nullable String sha256,
+      String createdAt,
+      Map<String, Object> metadata,
+      Optional<Instant> deleteAfter,
+      @Nullable String storage,
+      String presignedPdfUrl,
+      String expiresAt) {
+    this(
+        documentId,
+        organizationId,
+        projectId,
+        projectSlug,
+        templateId,
+        templateSlug,
+        environment,
+        apiKeyId,
+        format,
+        orientation,
+        locale,
+        pageCount,
+        sizeBytes,
+        sha256,
+        createdAt,
+        metadata,
+        deleteAfter,
+        storage,
+        presignedPdfUrl,
+        expiresAt,
+        null);
+  }
+
+  /**
    * Kept for compatibility with code written before {@code deleteAfter} and {@code storage}
    * existed: the same as the canonical constructor with an empty {@code deleteAfter} and a {@code
-   * null} {@code storage}.
+   * null} {@code storage} and {@code diagnostics}.
    */
   public DocumentDescriptor(
       String documentId,
@@ -127,7 +185,7 @@ public record DocumentDescriptor(
   /**
    * Kept for compatibility with code written before {@code sha256} existed: the same as the
    * canonical constructor with {@code sha256} {@code null}, an empty {@code deleteAfter} and a
-   * {@code null} {@code storage}.
+   * {@code null} {@code storage} and {@code diagnostics}.
    */
   public DocumentDescriptor(
       String documentId,

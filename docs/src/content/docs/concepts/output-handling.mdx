@@ -41,6 +41,12 @@ When you want the PDF to live on Poli Page's servers (for later download, previe
 
 `presignedPdfUrl` has a 15-minute TTL. If it expires, call `client.documents().get(documentId)` to refresh.
 
+### What the render did silently
+
+A render can succeed and still clip an element, miss an asset or drop a font. `diagnostics()` lists these as `Diagnostic` records, each with a `kind`, a `message`, and the `elementId` (for `clipped`) or the `path` (for `missing-asset` and `dropped-font`) concerned, `null` otherwise. `kind` is an open set: the SDK returns a value it does not know as the API sends it.
+
+The list is empty when there is nothing to report. It is `null`, not empty, when the API does not send it, as on `documents().get(id)`: check for `null` before reading it.
+
 ### How long the document is kept
 
 `storage()` says how the document is stored: `"ephemeral"` or `"permanent"` (an open set: the SDK returns any other value as the API sends it, and `null` from an API older than 0.26). `deleteAfter()` is when the document is deleted, an `Optional<Instant>`: empty for a permanent document.
