@@ -12,6 +12,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +29,9 @@ import org.junit.jupiter.api.io.TempDir;
  * <p>The census is fetched from the commit {@code api-contract.pin} names and runs in a virtual
  * environment under {@code target/}. It needs Python 3.9 or later ({@code POLI_PYTHON} names
  * another interpreter than the default), network access and {@code POLI_CONTRACT}.
+ *
+ * <p>The census reads the render, documents and auth facades. The contract has no namespace for the
+ * methods of {@code PoliPageClient} itself, such as {@code renderToFile}: they are not checked.
  */
 class CensusTest {
 
@@ -92,20 +96,42 @@ class CensusTest {
   private static void fetch(String sha, String... files) throws Exception {
     HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build();
     for (String file : files) {
+      Path target = census.resolve(file);
+      // A commit never changes, so a file already downloaded from it is the right one.
+      if (Files.exists(target)) {
+        continue;
+      }
       URI uri =
           URI.create(
               "https://raw.githubusercontent.com/poli-page/api-contract/"
                   + sha
                   + "/census/"
                   + file);
-      HttpResponse<byte[]> response =
-          http.send(
-              HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(30)).build(),
-              HttpResponse.BodyHandlers.ofByteArray());
-      assertThat(response.statusCode()).as("GET %s", uri).isEqualTo(200);
-      Path target = census.resolve(file);
       Files.createDirectories(target.getParent());
-      Files.write(target, response.body());
+      // Moved into place once whole: an interrupted write is never reused.
+      Path part = Files.createTempFile(target.getParent(), "download", ".part");
+      Files.write(part, download(http, uri));
+      Files.move(part, target, StandardCopyOption.ATOMIC_MOVE);
+    }
+  }
+
+  // Like the workflows' `curl --retry 3`: a network error, a 429 or a 5xx is tried again.
+  private static byte[] download(HttpClient http, URI uri) throws Exception {
+    HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(30)).build();
+    for (int retry = 0; ; retry++) {
+      try {
+        HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
+        int status = response.statusCode();
+        if (retry == 3 || (status != 429 && status < 500)) {
+          assertThat(status).as("GET %s", uri).isEqualTo(200);
+          return response.body();
+        }
+      } catch (IOException e) {
+        if (retry == 3) {
+          throw e;
+        }
+      }
+      Thread.sleep(Duration.ofSeconds(1L << retry).toMillis());
     }
   }
 

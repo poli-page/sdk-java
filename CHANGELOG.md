@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `./mvnw test` also runs the API contract's census (`surface.map`,
   `CensusTest`), which needs Python 3.9 or later.
 - CI, the integration tests and the Release workflow run the API contract
-  v0.29.0-dev.3 (format 4). It adds generated error cases and cases that send
+  v0.29.0-dev.7 (format 4). It adds generated error cases and cases that send
   every param of each method; the SDK passes them with no change to its code.
 - The contract tests require every case to pass: `contract-skip.json` is gone,
   and `./mvnw test` without `POLI_CONTRACT` now fails instead of skipping them.
