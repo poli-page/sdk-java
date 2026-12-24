@@ -121,7 +121,9 @@ are immutable — a version can never be deleted or replaced.
    major.minor is the pinned API contract's and that it removes no public
    symbol without a major bump, then runs the full build and
    the unsigned release-profile build (sources + javadoc JARs, japicmp
-   against the previous release on Central).
+   against the previous release on Central). japicmp refuses any
+   incompatible change, major bump or not: see
+   [RELEASING.md](RELEASING.md#versions).
 8. Approve the `publish` job in the Actions UI. It signs, uploads to the
    Central Portal, auto-publishes, waits until the deployment is
    PUBLISHED, then creates the GitHub Release from the `CHANGELOG.md`

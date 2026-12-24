@@ -16,7 +16,9 @@ contract version pinned in `.github/workflows/`; run
 `internal/Version.java`, so that a build of any commit installs under it.
 
 A release that removes a public symbol of the last one needs a major bump (a
-minor bump while on `0.x`): the version check above refuses it otherwise.
+minor bump while on `0.x`): the version check above refuses it otherwise. The
+release profile's japicmp still refuses any incompatible change, even with that
+bump: adapt its configuration in `pom.xml` before tagging such a release.
 
 ## Steps
 

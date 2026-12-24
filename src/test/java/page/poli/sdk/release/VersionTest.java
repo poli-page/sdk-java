@@ -31,8 +31,14 @@ class VersionTest {
   @Test
   void unreleasedChangesCarryAVersionAfterTheLastRelease() {
     String changelog = DocsSnippets.read(Path.of("CHANGELOG.md"));
-    int after = UNRELEASED_ENTRY.matcher(changelog).find() ? 1 : 0;
+    boolean unreleased = UNRELEASED_ENTRY.matcher(changelog).find();
+    int after = unreleased ? 1 : 0;
+    // A prerelease is out too, though lastRelease() skips it.
+    String released = "## [" + Releases.pomVersion() + "] - ";
 
+    assertThat(unreleased && changelog.lines().anyMatch(line -> line.startsWith(released)))
+        .as("[Unreleased] has entries, and pom %s is released already", Releases.pomVersion())
+        .isFalse();
     assertThat(
             ModuleDescriptor.Version.parse(Releases.pomVersion())
                 .compareTo(ModuleDescriptor.Version.parse(Releases.lastRelease())))

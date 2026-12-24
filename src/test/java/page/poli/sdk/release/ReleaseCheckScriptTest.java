@@ -67,6 +67,8 @@ class ReleaseCheckScriptTest {
 
   private Path repo;
 
+  private String sdkClasspath = Processes.sdkClasspath();
+
   @BeforeEach
   void repo() throws Exception {
     repo = Files.createDirectory(dir.resolve("sdk"));
@@ -161,6 +163,32 @@ class ReleaseCheckScriptTest {
     assertThat(result.exit()).isEqualTo(1);
   }
 
+  // The Release workflow gives no classpath. The Maven here has nothing to build: it copies the
+  // SDK's classes to target/classes and writes the dependencies where build-classpath is told to.
+  @Test
+  void buildsTheSdkWithMavenWhenNoClasspathIsGiven() throws Exception {
+    publish("kept", "0.19.0");
+    String[] built = sdkClasspath.split(File.pathSeparator, 2);
+    Path mvnw =
+        Files.writeString(
+            repo.resolve("mvnw"),
+            """
+            #!/bin/sh
+            mkdir target && cp -R '%s' target/classes
+            for arg; do
+              case "$arg" in -Dmdep.outputFile=*) printf %%s '%s' > "${arg#*=}" ;; esac
+            done
+            """
+                .formatted(built[0], built[1]));
+    assertThat(mvnw.toFile().setExecutable(true)).isTrue();
+    sdkClasspath = "";
+
+    Result result = check("0.19.1");
+
+    assertThat(result.exit()).as(result.output()).isZero();
+    assertThat(result.output()).contains("Every public symbol of v0.19.0 is still there");
+  }
+
   private void publish(String released, String version) throws Exception {
     List<String> stub = RELEASED.get(released);
     Path sources = dir.resolve("stubs").resolve(version);
@@ -212,7 +240,7 @@ class ReleaseCheckScriptTest {
     builder.environment().put("API_CONTRACT_REMOTE", dir.resolve("contract").toString());
     builder.environment().put("SDK_REPOSITORY", dir.resolve("maven").toUri().toString());
     // The SDK's classes and dependencies, in place of the Maven build the script runs.
-    builder.environment().put("SDK_CLASSPATH", Processes.sdkClasspath());
+    builder.environment().put("SDK_CLASSPATH", sdkClasspath);
     String java = Path.of(Processes.jdk("java")).getParent().toString();
     builder.environment().put("PATH", java + File.pathSeparator + System.getenv("PATH"));
     return Processes.run(builder);
