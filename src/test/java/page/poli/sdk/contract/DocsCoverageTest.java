@@ -78,11 +78,13 @@ class DocsCoverageTest {
           methods/render-pdf.mdx | "name":"project","type":"String","required":true,"description":"the project slug
           methods/render-pdf.mdx | "name":"idempotencyKey","type":"String","required":false
           methods/documents-thumbnails.mdx | List<Thumbnail> thumbnails(String id, ThumbnailOptions options)
-          methods/documents-thumbnails.mdx | "name":"options","type":"ThumbnailOptions","required":false,"description":"the thumbnail options"
-          methods/documents-verify.mdx | "name":"sha256","type":"String","required":true,"description":"the hash to look up"
+          methods/documents-thumbnails.mdx | "name":"options","type":"ThumbnailOptions","required":false,"description":"optional width, format (jpeg, webp, png), quality (jpeg only)
+          methods/documents-verify.mdx | "name":"sha256","type":"String","required":true,"description":"the hash to look up: 64 lowercase hex characters
           methods/render-preview.mdx | DocumentPreviewResult preview(RenderInput input)
           methods/auth-whoami.mdx | Identity whoami()
-          methods/render-to-file.mdx | "name":"path","type":"Path","required":true
+          methods/render-to-file.mdx | "name":"path","type":"Path","required":true,"description":"destination file path — non-null; an existing file is overwritten"
+          errors.mdx | Failed to download PDF: timeout
+          errors.mdx | a key without the pp_ prefix
           errors.mdx | "code":"STORAGE_ERROR","when":"HTTP 500. The lookup of the organization's storage bucket failed. Retried like any 5xx."
           errors.mdx | "code":"unknown_error"
           client.mdx | [`authAsync()`](./methods/auth-whoami/)

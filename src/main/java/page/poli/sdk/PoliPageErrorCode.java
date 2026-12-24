@@ -29,7 +29,10 @@ public final class PoliPageErrorCode {
 
   // -- Auth / access ---------------------------------------------------
 
-  /** HTTP 401. The request has no {@code Authorization: Bearer pp_…} API key. */
+  /**
+   * HTTP 401. The request has no {@code Authorization: Bearer pp_…} API key, which includes a key
+   * without the {@code pp_} prefix.
+   */
   public static final String MISSING_API_KEY = "MISSING_API_KEY";
 
   /**
@@ -279,9 +282,10 @@ public final class PoliPageErrorCode {
 
   /**
    * The presigned-URL download failed: a non-2xx storage answer (its status is the error's status,
-   * an expired URL gets 403), message {@code Failed to download PDF: HTTP <status>}, or no answer
-   * at all (status {@code 0}), message {@code Failed to download PDF: network error}. Never
-   * retried. Uppercase like the API codes, as the SDK specification names it.
+   * an expired URL gets 403), message {@code Failed to download PDF: HTTP <status>}, or no complete
+   * answer (status {@code 0}), message {@code Failed to download PDF: network error} or {@code
+   * Failed to download PDF: timeout}. Never retried. Uppercase like the API codes, as the SDK
+   * specification names it.
    */
   public static final String DOWNLOAD_FAILED = "DOWNLOAD_FAILED";
 

@@ -172,7 +172,7 @@ const ENTRIES: Readonly<Record<string, Entry>> = {
     errorCodes: DOCUMENT_PROOF_ERRORS,
   },
   'documents.verify': {
-    summary: 'Find the documents of your key\'s scope whose PDF has this SHA-256, newest first. No match is an empty list. documents().verifyBytes(bytes) and documents().verifyFile(path) hash locally, then call verify; the file is never uploaded. The hash is 64 lowercase hex characters, sent as given: anything else gets VALIDATION_ERROR from the API.',
+    summary: 'Find the documents of your key\'s scope whose PDF has this SHA-256, newest first. No match is an empty list. documents().verifyBytes(bytes) and documents().verifyFile(path) hash locally, then call verify; the file is never uploaded.',
     returns: '`VerifyResult`: matches, a list of IntegrityMatch.',
     errorCodes: [...DOCUMENT_VERIFY_ERRORS, 'io_error'],
   },

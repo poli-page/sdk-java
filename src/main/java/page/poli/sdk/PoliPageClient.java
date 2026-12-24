@@ -178,7 +178,7 @@ public final class PoliPageClient {
    * created or is not writable.
    *
    * @param input the render input — non-null
-   * @param path destination file path — non-null
+   * @param path destination file path — non-null; an existing file is overwritten
    * @throws PoliPageException on render failure, a failed download ({@code DOWNLOAD_FAILED}, also
    *     when the connection drops while the PDF is read, or when no bytes arrive for the client's
    *     timeout) or local file-write failure (code {@code "io_error"}, message {@code Failed to
