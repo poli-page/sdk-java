@@ -22,7 +22,8 @@ import org.jspecify.annotations.Nullable;
  * included. A changed parameter or result type removes the old symbol. {@code page.poli.sdk
  * .internal} is not exported, so not public.
  *
- * <p>{@code scripts/check-contract-version.sh} runs it as a single-file program: JDK only.
+ * <p>{@code scripts/check-contract-version.sh} runs it as a single-file program, so it uses no
+ * other class of the tests.
  */
 final class RemovedSymbols {
 
