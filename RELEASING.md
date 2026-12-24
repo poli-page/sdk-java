@@ -12,6 +12,12 @@ one. The Release workflow refuses a tag whose major.minor differs from the
 contract version pinned in `.github/workflows/`; run
 `./scripts/check-contract-version.sh X.Y.Z` to check before tagging.
 
+`main` carries the version of the next release, in `pom.xml` and
+`internal/Version.java`, so that a build of any commit installs under it.
+
+A release that removes a public symbol of the last one needs a major bump (a
+minor bump while on `0.x`): the version check above refuses it otherwise.
+
 ## Steps
 
 The release steps, from the version bump to the Maven Central approval, are

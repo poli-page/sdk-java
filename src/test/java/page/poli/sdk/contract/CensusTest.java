@@ -9,17 +9,17 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import page.poli.sdk.Processes;
+import page.poli.sdk.Processes.Result;
 
 /**
  * The shared census of <a
@@ -41,8 +41,6 @@ class CensusTest {
 
   private static Path census;
   private static Path python;
-
-  private record Result(int exit, String output) {}
 
   @BeforeAll
   static void install() throws Exception {
@@ -146,21 +144,6 @@ class CensusTest {
 
   private static Result run(Path directory, String... command)
       throws IOException, InterruptedException {
-    Path log = Files.createTempFile("census", ".log");
-    try {
-      Process process =
-          new ProcessBuilder(command)
-              .directory(directory.toFile())
-              .redirectErrorStream(true)
-              .redirectOutput(log.toFile())
-              .start();
-      if (!process.waitFor(5, TimeUnit.MINUTES)) {
-        process.destroyForcibly();
-      }
-      return new Result(
-          process.waitFor(), new String(Files.readAllBytes(log), StandardCharsets.UTF_8));
-    } finally {
-      Files.delete(log);
-    }
+    return Processes.run(new ProcessBuilder(command).directory(directory.toFile()));
   }
 }
