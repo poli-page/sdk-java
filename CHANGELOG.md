@@ -50,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `./mvnw test` also runs the API contract's census (`surface.map`,
   `CensusTest`), which needs Python 3.9 or later.
 - CI, the integration tests and the Release workflow run the API contract
+  v0.29.0. Since v0.29.0-dev.7 it only drops the case where
+  `documents().thumbnails` gets `429 OVERAGE_CAP_EXCEEDED`; the SDK passes it
+  with no change to its code.
+- CI, the integration tests and the Release workflow run the API contract
   v0.29.0-dev.7 (format 4). It adds generated error cases and cases that send
   every param of each method; the SDK passes them with no change to its code.
 - The contract tests require every case to pass: `contract-skip.json` is gone,
