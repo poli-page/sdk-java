@@ -20,7 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import page.poli.sdk.contract.ContractRepo.Result;
+import page.poli.sdk.Processes.Result;
 
 /**
  * Docs coverage: {@code scripts/extract-api/} generates the reference pages from the census ({@code

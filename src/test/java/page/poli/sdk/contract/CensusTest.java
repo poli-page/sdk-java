@@ -12,7 +12,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import page.poli.sdk.contract.ContractRepo.Result;
+import page.poli.sdk.Processes.Result;
 
 /**
  * The shared census of <a

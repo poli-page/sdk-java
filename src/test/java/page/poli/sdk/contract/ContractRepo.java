@@ -7,13 +7,13 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
+import page.poli.sdk.Processes;
+import page.poli.sdk.Processes.Result;
 
 /**
  * The scripts published beside the contract in <a
@@ -29,8 +29,6 @@ final class ContractRepo {
   /** Another Python interpreter than the default is named by {@code POLI_PYTHON}. */
   static final String PYTHON =
       System.getenv().getOrDefault("POLI_PYTHON", WINDOWS ? "python" : "python3");
-
-  record Result(int exit, String output) {}
 
   private ContractRepo() {}
 
@@ -91,22 +89,8 @@ final class ContractRepo {
 
   static Result run(Path directory, Map<String, String> environment, String... command)
       throws IOException, InterruptedException {
-    Path log = Files.createTempFile("contract", ".log");
-    try {
-      ProcessBuilder builder =
-          new ProcessBuilder(command)
-              .directory(directory.toFile())
-              .redirectErrorStream(true)
-              .redirectOutput(log.toFile());
-      builder.environment().putAll(environment);
-      Process process = builder.start();
-      if (!process.waitFor(5, TimeUnit.MINUTES)) {
-        process.destroyForcibly();
-      }
-      return new Result(
-          process.waitFor(), new String(Files.readAllBytes(log), StandardCharsets.UTF_8));
-    } finally {
-      Files.delete(log);
-    }
+    ProcessBuilder builder = new ProcessBuilder(command).directory(directory.toFile());
+    builder.environment().putAll(environment);
+    return Processes.run(builder);
   }
 }
