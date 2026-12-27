@@ -12,8 +12,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
-/** How {@link DocsSnippetsTest} reads the repo's files, their fences and their snippet regions. */
-final class DocsSnippets {
+/** How the tests read the repo's files, their fences and their snippet regions. */
+public final class DocsSnippets {
 
   static final Path DOCS_EXAMPLES = Path.of("examples", "docs");
 
@@ -32,7 +32,7 @@ final class DocsSnippets {
   private DocsSnippets() {}
 
   /** A file of the repo, with Unix line ends whatever the checkout wrote. */
-  static String read(Path path) {
+  public static String read(Path path) {
     try {
       return Files.readString(path, StandardCharsets.UTF_8).replace("\r\n", "\n");
     } catch (IOException e) {

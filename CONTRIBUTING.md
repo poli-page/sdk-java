@@ -106,16 +106,20 @@ A tag alone never publishes: the publish job waits for a maintainer to
 approve it on the `maven-central-release` environment. Central releases
 are immutable — a version can never be deleted or replaced.
 
-1. Bump `<version>` in `pom.xml`, and the version in every install snippet:
-   the `examples/docs/*.gradle.kts` files (see
+1. `main` already carries the version of the next release: change `<version>`
+   in `pom.xml`, `internal/Version.java` and `examples/demo/pom.xml` only if
+   you release another one. Set the version in every install snippet: the
+   `examples/docs/*.gradle.kts` files (see
    [Documentation snippets](#documentation-snippets)), and the Maven and
    Groovy blocks of `README.md` and of the Install page (`install.mdx`).
-   `DocsSnippetsTest` fails on one left behind.
+   `DocsSnippetsTest` fails on one that differs from the newest release in
+   `CHANGELOG.md`.
 2. Move `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md`.
 3. If the release breaks callers (a major, or a minor while on `0.x`), add
    a section to `MIGRATION.md`.
 4. Merge `chore(release): vX.Y.Z` to `main` and wait for CI to go green.
-   Check that the pinned API contract has the release's major.minor:
+   Check that the pinned API contract has the release's major.minor, and
+   that no public symbol of the last release is gone without a major bump:
    `./scripts/check-contract-version.sh X.Y.Z`.
 5. Optional local dry run (needs the release GPG key): build the signed
    bundle without uploading anything, with `contract.json` downloaded as in
@@ -127,16 +131,23 @@ are immutable — a version can never be deleted or replaced.
    Add `-Djapicmp.skip=true` only if nothing is on Central yet.
 6. Tag the merge commit and push the tag:
    `git tag vX.Y.Z <sha> && git push origin vX.Y.Z`.
-7. The `verify` job checks that the tag matches `pom.xml` and that its
-   major.minor is the pinned API contract's, then runs the full build and
+7. The `verify` job checks that the tag matches `pom.xml`, that its
+   major.minor is the pinned API contract's and that it removes no public
+   symbol without a major bump, then runs the full build and
    the unsigned release-profile build (sources + javadoc JARs, japicmp
-   against the previous release on Central).
+   against the previous release on Central). japicmp refuses any
+   incompatible change, major bump or not: see
+   [RELEASING.md](RELEASING.md#versions).
 8. Approve the `publish` job in the Actions UI. It signs, uploads to the
    Central Portal, auto-publishes, waits until the deployment is
    PUBLISHED, then creates the GitHub Release from the `CHANGELOG.md`
    section.
 9. Check `https://repo1.maven.org/maven2/page/poli/sdk/X.Y.Z/` (Central
    sync can take 10–30 minutes after PUBLISHED).
+10. Before the next change that the changelog lists, set `pom.xml`,
+    `internal/Version.java` and `examples/demo/pom.xml` to the next version
+    (see [RELEASING.md](RELEASING.md#versions)). `VersionTest` fails on an
+    `[Unreleased]` entry under a released version.
 
 The Central user token and the GPG key live as environment secrets on
 `maven-central-release` (`CENTRAL_USERNAME`, `CENTRAL_PASSWORD`,

@@ -40,6 +40,8 @@ implementation 'page.poli:sdk:0.19.0'
 
 Prereleases (a version with a suffix such as `-RC1`, see [CONTRIBUTING.md](CONTRIBUTING.md#stable-vs-prerelease-channels)) resolve only when you pin that exact version, e.g. `<version>X.Y.Z-RC1</version>` or `page.poli:sdk:X.Y.Z-RC1`.
 
+To use what is on `main` before it is released, run `./mvnw install -DskipTests` at the commit you want: it puts `page.poli:sdk` in your local Maven repository (`mavenLocal()` in Gradle) under the version in that commit's `pom.xml`, which is the next release's.
+
 Requires Java 17 or later. Runtime dependencies: `org.slf4j:slf4j-api` and `com.fasterxml.jackson.core:jackson-databind` (JSON).
 
 ## Quick start

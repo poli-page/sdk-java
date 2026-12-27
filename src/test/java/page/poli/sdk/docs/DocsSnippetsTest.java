@@ -2,7 +2,6 @@ package page.poli.sdk.docs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static page.poli.sdk.docs.DocsSnippets.DOCS_EXAMPLES;
 import static page.poli.sdk.docs.DocsSnippets.fences;
 import static page.poli.sdk.docs.DocsSnippets.read;
@@ -20,6 +19,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import page.poli.sdk.docs.DocsSnippets.Fence;
+import page.poli.sdk.release.Releases;
 
 /**
  * The pages below hold no Java or Kotlin of their own. A docs page embeds a file of {@code
@@ -123,13 +123,11 @@ class DocsSnippetsTest {
     }
   }
 
+  // Not the pom's version: main carries the next one, which Maven Central does not have yet.
   @ParameterizedTest
   @MethodSource("installSnippets")
-  void installSnippetsShowTheVersionOfThePom(Path file) {
-    String released = sdkVersions(Path.of("pom.xml")).get(0);
-    assumeFalse(released.contains("-"), "the install snippets keep the last stable version");
-
-    assertThat(sdkVersions(file)).isNotEmpty().containsOnly(released);
+  void installSnippetsShowTheLastRelease(Path file) {
+    assertThat(sdkVersions(file)).isNotEmpty().containsOnly(Releases.lastRelease());
   }
 
   private static List<String> sdkVersions(Path file) {

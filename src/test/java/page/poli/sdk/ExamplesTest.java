@@ -3,12 +3,7 @@ package page.poli.sdk;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.File;
 import java.io.IOException;
-import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,15 +12,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.slf4j.LoggerFactory;
 import page.poli.sdk.contract.MockServer;
 
 /**
@@ -241,10 +233,7 @@ class ExamplesTest {
     Path output = dir.resolve("output.txt");
     ProcessBuilder builder =
         new ProcessBuilder(
-                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-cp",
-                sdkClasspath(),
-                program.toString())
+                Processes.jdk("java"), "-cp", Processes.sdkClasspath(), program.toString())
             .directory(dir.toFile())
             .redirectErrorStream(true)
             .redirectOutput(output.toFile());
@@ -257,26 +246,5 @@ class ExamplesTest {
     assertThat(ended).as("the example ends: %s", Files.readString(output)).isTrue();
     assertThat(process.exitValue()).as(Files.readString(output)).isZero();
     return Files.readString(output);
-  }
-
-  /** What a user's project has on its classpath: the SDK and its dependencies. */
-  private static String sdkClasspath() {
-    return Stream.of(
-            PoliPageClient.class,
-            ObjectMapper.class,
-            JsonFactory.class,
-            JsonProperty.class,
-            LoggerFactory.class,
-            Nullable.class)
-        .map(ExamplesTest::location)
-        .collect(Collectors.joining(File.pathSeparator));
-  }
-
-  private static String location(Class<?> type) {
-    try {
-      return Path.of(type.getProtectionDomain().getCodeSource().getLocation().toURI()).toString();
-    } catch (URISyntaxException e) {
-      throw new IllegalStateException(e);
-    }
   }
 }

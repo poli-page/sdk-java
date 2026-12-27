@@ -42,6 +42,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `main` carries the version of the next release, 0.29.0: `./mvnw install` at a
+  commit puts `page.poli:sdk:0.29.0` in your local Maven repository, and the
+  `User-Agent` header names that version.
+- `scripts/check-contract-version.sh`, which the Release workflow runs, also
+  refuses a release that removes a public symbol of the last one without a
+  major bump (a minor bump while on `0.x`).
 - The reference pages take their method, param and error code names from the
   API contract's census. `render().preview` and `auth().whoami` get a page and
   an example, and the errors page lists every code of the contract.
