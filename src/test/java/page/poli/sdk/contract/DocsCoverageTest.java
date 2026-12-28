@@ -101,6 +101,8 @@ class DocsCoverageTest {
           methods/render-preview.mdx | Fields of `RenderInput`, set through `RenderInput.builder()`.
           methods/render-preview.mdx | "code":"RATE_LIMIT_EXCEEDED"
           methods/documents-thumbnails.mdx | "code":"RATE_LIMIT_EXCEEDED"
+          methods/render-preview.mdx | "code":"UNSUPPORTED_FEATURE"
+          methods/documents-thumbnails.mdx | "code":"UNSUPPORTED_FEATURE"
           types.mdx | Result of render().preview and documents().preview.
           _meta.json | "slug": "auth-whoami"
           """)
