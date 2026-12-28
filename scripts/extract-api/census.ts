@@ -10,11 +10,13 @@ export interface CensusParam {
 
 export interface CensusMethod {
   readonly method: string; // e.g. "render.pdf"
+  readonly route: string; // e.g. "POST /v1/render"
   readonly params: readonly CensusParam[];
 }
 
 export interface Contract {
   readonly sdkMethods: readonly CensusMethod[];
+  readonly errors: readonly { readonly method: string; readonly route: string; readonly code: string }[];
   readonly reservedCodes: Readonly<Record<string, number>>;
   readonly policy: {
     readonly apiCodes: Readonly<Record<string, number>>;
@@ -44,17 +46,19 @@ export async function readContract(root: string): Promise<Contract> {
   return JSON.parse(await download(url)) as Contract;
 }
 
-// Like the workflows' `curl --retry 3`: a network error, a 429 or a 5xx is tried again.
+const RETRIES = 6;
+
+// A network error, a 429 or a 5xx is tried again for about a minute, as in the workflows.
 async function download(url: string): Promise<string> {
   for (let retry = 0; ; retry++) {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
       if (response.ok) return await response.text();
-      if (retry === 3 || (response.status !== 429 && response.status < 500)) {
+      if (retry === RETRIES || (response.status !== 429 && response.status < 500)) {
         throw new HttpError(`extractor: GET ${url} answered ${response.status}`);
       }
     } catch (error) {
-      if (retry === 3 || error instanceof HttpError) throw error;
+      if (retry === RETRIES || error instanceof HttpError) throw error;
     }
     await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** retry));
   }

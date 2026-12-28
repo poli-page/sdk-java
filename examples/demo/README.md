@@ -18,7 +18,7 @@ removed it from `sandbox`, the API answers `404 PROJECT_NOT_FOUND` or
 - **Java 17 or later** on your `PATH`.
 - A `sandbox` API key (`pp_sandbox_…`; the demo will help you get one on
   first run). Sandbox renders are watermarked, are not counted toward your
-  quota, and their documents expire 30 days after creation.
+  quota, and their documents expire at most 7 days after creation.
 
 ## Run
 

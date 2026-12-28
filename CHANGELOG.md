@@ -87,6 +87,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The docs and comments say that `sandbox` documents expire at most 7 days after
+  creation, not 30 days.
+- Reference docs: each method page lists the error codes the API contract gives its
+  route, plus those the SDK raises itself.
 - An async call that fails or is cancelled fires `onError` before its future
   completes, so code that reads what `onError` recorded right after `join()`
   (or in `whenComplete`) sees the error. `onError` still fires once per call:

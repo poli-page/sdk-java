@@ -58,9 +58,10 @@ grammars in a virtual environment under `target/census/`.
 
 `scripts/extract-api/` generates the reference pages of the docs site. The
 method, param and error code names come from the contract's `contract.json`
-(`POLI_CONTRACT`, or else the pinned commit), the signatures and descriptions
-from the Java sources and their Javadoc; each method's summary, return value
-and error list are written in `main.ts`. It fails on a census name it cannot
+(`POLI_CONTRACT`, or else the pinned commit), and so do the API errors of each
+method, which are its route's; the signatures and descriptions come from the
+Java sources and their Javadoc. Each method's summary, return value and SDK
+errors are written in `main.ts`. It fails on a census name it cannot
 document, and on a param without Javadoc.
 
 `DocsCoverageTest` runs it, then the contract's `check-consumer.py docs`. It

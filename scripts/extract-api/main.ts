@@ -49,7 +49,7 @@ interface Param {
 interface Entry {
   readonly summary: string; // lede; first sentence used for description
   readonly returns: string;
-  readonly errorCodes: readonly string[];
+  readonly sdkErrors: readonly string[]; // the codes the SDK itself raises
 }
 
 interface Method extends Entry {
@@ -58,6 +58,7 @@ interface Method extends Entry {
   readonly signature: string;
   readonly params: readonly Param[];
   readonly takesInput: boolean; // params are the fields of its RenderInput
+  readonly errorCodes: readonly string[]; // its route's, then sdkErrors
 }
 
 interface ErrorRow {
@@ -70,124 +71,80 @@ interface Errors {
   readonly api: readonly ErrorRow[];
 }
 
-// Per-method error codes: every code the method can raise, per the API
-// specification's errors of its route.
-//
-// Auth codes of every API call. The builder only rejects a blank key, so a key
-// without the `pp_` prefix reaches the API and gets MISSING_API_KEY; a purged
-// organization refuses every request.
-const AUTH_ERRORS = ['MISSING_API_KEY', 'INVALID_API_KEY', 'API_KEY_EXPIRED', 'ORGANIZATION_PURGED'];
-// Org-state gates the API applies to every call that is not a GET.
-const WRITE_GATE_ERRORS = ['ORGANIZATION_PAYMENT_GRACE', 'ORGANIZATION_CANCELLED', 'ORGANIZATION_MIGRATING'];
-// Server and transport codes of every API call. `unknown_error` is an error
-// body without a code; `aborted` is a caller interrupt.
-const SERVER_ERRORS = ['STORAGE_ACCESS_DENIED', 'INTERNAL_ERROR', 'unknown_error', 'timeout', 'network_error', 'aborted'];
-// POST /v1/render. RATE_LIMIT_EXCEEDED: of the routes the SDK calls, the API
-// limits the rate of this one, /v1/preview and the thumbnails. MISSING_DATA,
-// MISSING_TEMPLATE_SLUG, PROJECT_REQUIRED_FOR_DOCUMENT and ENVIRONMENT_MISMATCH
-// are left out: RenderInput always sends a non-blank project and template and a
-// data object, and never an environment.
-const RENDER_DOCUMENT_ERRORS = [
-  ...AUTH_ERRORS, ...WRITE_GATE_ERRORS,
-  'RATE_LIMIT_EXCEEDED', 'VALIDATION_ERROR', 'RENDER_BODY_TOO_LARGE',
-  'PROJECT_NOT_FOUND', 'PROJECT_NOT_IN_ENVIRONMENT', 'TEMPLATE_NOT_FOUND',
-  'TEMPLATE_ERROR', 'TEMPLATE_UNSAFE', 'EMPTY_DOCUMENT', 'DOCUMENT_TOO_LARGE', 'UNSUPPORTED_FEATURE', 'RENDER_TIMEOUT',
-  'QUOTA_EXCEEDED', 'OVERAGE_CAP_EXCEEDED', 'PUBLISH_IN_PROGRESS',
-  ...SERVER_ERRORS, 'invalid_response',
-];
+// The contract's codes for the render routes that never reach a caller of this
+// SDK: RenderInput always sends a non-blank project and template and a data
+// object, and never an environment.
+const NOT_WITH_RENDER_INPUT = ['MISSING_DATA', 'MISSING_TEMPLATE_SLUG', 'PROJECT_REQUIRED_FOR_DOCUMENT', 'ENVIRONMENT_MISMATCH'];
+// What the SDK raises on any call: `unknown_error` is an error body without a
+// code; `aborted` is a caller interrupt.
+const CALL_ERRORS = ['unknown_error', 'timeout', 'network_error', 'aborted'];
+// A 2xx whose body is not JSON, from a method that expects JSON.
+const JSON_ERRORS = [...CALL_ERRORS, 'invalid_response'];
 // The render, then the presigned-URL download: DOWNLOAD_FAILED for a non-2xx
-// answer, no answer or a body cut mid-way; aborted is already listed.
-const RENDER_PDF_ERRORS = [...RENDER_DOCUMENT_ERRORS, 'DOWNLOAD_FAILED'];
-// POST /v1/preview: the render's codes, the write gate's and the rate limiter's
-// included, without the quota's (nothing is stored); its answer is HTML, read as
-// text, so never invalid_response.
-const RENDER_PREVIEW_ERRORS = RENDER_DOCUMENT_ERRORS.filter(
-  (code) => !['QUOTA_EXCEEDED', 'OVERAGE_CAP_EXCEEDED', 'invalid_response'].includes(code),
-);
-// GET /v1/documents/:id and /preview: reads, so no write gate and no rate limiter.
-const DOCUMENT_READ_ERRORS = [...AUTH_ERRORS, 'DOCUMENT_NOT_FOUND', 'FORBIDDEN', 'DOCUMENT_GONE', ...SERVER_ERRORS];
-
-// GET /v1/documents/:id/proof: unlike the other reads it also answers for a deleted
-// or expired document, so no DOCUMENT_GONE. A document with no recorded hash gets
-// PROOF_NOT_AVAILABLE; a signing outage gets PROOF_SIGNING_UNAVAILABLE.
-const DOCUMENT_PROOF_ERRORS = [
-  ...AUTH_ERRORS, 'DOCUMENT_NOT_FOUND', 'FORBIDDEN', 'PROOF_NOT_AVAILABLE',
-  'PROOF_SIGNING_UNAVAILABLE', ...SERVER_ERRORS, 'invalid_response',
-];
-// POST /v1/integrity/verify: a read by POST, so the write gate does not apply.
-const DOCUMENT_VERIFY_ERRORS = [
-  ...AUTH_ERRORS, 'FORBIDDEN', 'VALIDATION_ERROR', ...SERVER_ERRORS, 'invalid_response',
-];
+// answer, no answer or a body cut mid-way.
+const DOWNLOAD_ERRORS = [...JSON_ERRORS, 'DOWNLOAD_FAILED'];
 
 // The hand-written part of each method page, keyed by census name, in page order.
 const ENTRIES: Readonly<Record<string, Entry>> = {
   'render.pdf': {
     summary: 'Render the given input as a PDF and return the raw bytes. Two HTTP hops under the hood: POST /v1/render to produce a stored document, then GET presignedPdfUrl to fetch the bytes.',
     returns: '`byte[]` — the rendered PDF bytes.',
-    errorCodes: RENDER_PDF_ERRORS,
+    sdkErrors: DOWNLOAD_ERRORS,
   },
   'render.pdfStream': {
     summary: 'Render the given input as a PDF and return a streaming body. Use this for large documents to avoid buffering the full byte array in memory. The returned InputStream owns the underlying HTTP connection — wrap the call in try-with-resources.',
     returns: '`InputStream` reading the PDF body — caller must close.',
-    errorCodes: RENDER_PDF_ERRORS,
+    sdkErrors: DOWNLOAD_ERRORS,
   },
   'render.document': {
     summary: 'Render the given input and return the stored document descriptor without downloading the PDF. Useful when you want to persist documentId and download on demand later.',
     returns: '`DocumentDescriptor` — includes documentId, presignedPdfUrl (15-minute TTL), metadata.',
-    errorCodes: RENDER_DOCUMENT_ERRORS,
+    sdkErrors: JSON_ERRORS,
   },
   'render.preview': {
     summary: 'Render the input as an HTML preview and return it with its page count. Nothing is stored and no PDF is made: one POST /v1/preview, retried like a render.',
     returns: '`DocumentPreviewResult`: html plus pageCount (from the X-Document-Page-Count header, 0 if missing or malformed).',
-    errorCodes: RENDER_PREVIEW_ERRORS,
+    sdkErrors: CALL_ERRORS,
   },
   'documents.get': {
     summary: 'Retrieve a stored document descriptor with a fresh presignedPdfUrl.',
     returns: '`DocumentDescriptor` — with a freshly signed presignedPdfUrl.',
-    errorCodes: [...DOCUMENT_READ_ERRORS, 'invalid_response'],
+    sdkErrors: JSON_ERRORS,
   },
   'documents.preview': {
     summary: 'Fetch the stored document\'s HTML preview body and page count.',
     returns: '`DocumentPreviewResult` — html plus pageCount (from the X-Document-Page-Count header).',
-    errorCodes: DOCUMENT_READ_ERRORS,
+    sdkErrors: CALL_ERRORS,
   },
   'documents.thumbnails': {
     summary: 'Request page thumbnails of the stored document. Every option is optional; thumbnails(id) uses the API defaults (400 px wide jpeg, every page).',
     returns: '`List<Thumbnail>` — base64-encoded images, one per requested page.',
-    errorCodes: [
-      ...AUTH_ERRORS, ...WRITE_GATE_ERRORS,
-      'DOCUMENT_NOT_FOUND', 'FORBIDDEN', 'DOCUMENT_GONE', 'THUMBNAILS_NOT_AVAILABLE',
-      'RATE_LIMIT_EXCEEDED', 'VALIDATION_ERROR', 'UNSUPPORTED_FEATURE', 'QUOTA_EXCEEDED', 'OVERAGE_CAP_EXCEEDED',
-      ...SERVER_ERRORS, 'invalid_response',
-    ],
+    sdkErrors: JSON_ERRORS,
   },
   'documents.delete': {
     summary: 'Soft-delete a stored document. Idempotent: deleting an already-deleted document also succeeds (204). Subsequent get / preview calls throw PoliPageGoneException (HTTP 410, DOCUMENT_GONE).',
     returns: '`void` — no body on success.',
-    errorCodes: [
-      ...AUTH_ERRORS, ...WRITE_GATE_ERRORS,
-      'DOCUMENT_NOT_FOUND', 'FORBIDDEN', 'ENVIRONMENT_PROTECTED', ...SERVER_ERRORS,
-    ],
+    sdkErrors: CALL_ERRORS,
   },
   'documents.proof': {
     summary: 'Fetch the proof of a stored document\'s generation: the proof and the same payload signed by Poli Page as a compact JWS (ES256). It also answers for a deleted or expired document. The SDK does not verify the signature; use a JOSE library with /.well-known/jwks.json.',
     returns: '`DocumentProofResult`: proof (iss, iat, type, version, document, hashes, engineVersion) and jws.',
-    errorCodes: DOCUMENT_PROOF_ERRORS,
+    sdkErrors: JSON_ERRORS,
   },
   'documents.verify': {
     summary: 'Find the documents of your key\'s scope whose PDF has this SHA-256, newest first. No match is an empty list. documents().verifyBytes(bytes) and documents().verifyFile(path) hash locally, then call verify; the file is never uploaded.',
     returns: '`VerifyResult`: matches, a list of IntegrityMatch.',
-    errorCodes: [...DOCUMENT_VERIFY_ERRORS, 'io_error'],
+    sdkErrors: [...JSON_ERRORS, 'io_error'],
   },
   'auth.whoami': {
     summary: 'Who the client\'s API key is: how it authenticates, the key and its organization. A cheap call (GET /v1/me) to check a key before relying on it.',
     returns: '`Identity`: auth, key and org; key and org are null when the request has none.',
-    errorCodes: [...AUTH_ERRORS, ...SERVER_ERRORS, 'invalid_response'],
+    sdkErrors: JSON_ERRORS,
   },
   renderToFile: {
     summary: 'Render the input as a PDF and stream the bytes directly to path, overwriting any existing file. Convenience over render().pdfStream + manual copy.',
     returns: '`void` — the file is closed before the method returns, even on failure.',
-    errorCodes: [...RENDER_PDF_ERRORS, 'io_error'],
+    sdkErrors: [...DOWNLOAD_ERRORS, 'io_error'],
   },
 };
 
@@ -208,7 +165,8 @@ const TYPES = [
   { name: 'Documents', kind: 'class', summary: 'Blocking stored-documents facade. Obtained via client.documents().' },
   { name: 'DocumentsAsync', kind: 'class', summary: 'Asynchronous counterpart of Documents.' },
   { name: 'RenderInput', kind: 'record', summary: 'Render against a stored project + template by slug, using the copy published in the API key\'s environment. project, template, data required; metadata, format, orientation, locale optional. Constructed via builder().' },
-  { name: 'DocumentDescriptor', kind: 'record', summary: 'Stored document descriptor returned by render().document and documents().get. Includes documentId, environment (any environment name), sha256 (null when the API has none), presignedPdfUrl (15-minute TTL), metadata.' },
+  { name: 'DocumentDescriptor', kind: 'record', summary: 'Stored document descriptor returned by render().document and documents().get. Includes documentId, environment (any environment name), sha256 (null when the API has none), presignedPdfUrl (15-minute TTL), metadata, deleteAfter (`Optional<Instant>`, empty for a permanent document), storage (ephemeral or permanent, an open set; null from an older API), diagnostics (a list of Diagnostic; null when the API does not send it).' },
+  { name: 'Diagnostic', kind: 'record', summary: 'One thing a render did without failing, from DocumentDescriptor.diagnostics(): kind (an open set: clipped, missing-asset, dropped-font), message, and elementId or path (null when not sent).' },
   { name: 'DocumentPreviewResult', kind: 'record', summary: 'Result of render().preview and documents().preview. Carries html and pageCount.' },
   { name: 'DocumentProofResult', kind: 'record', summary: 'Result of documents().proof: proof (DocumentProof, with DocumentProofDocument and DocumentProofHashes) and the same payload signed as a compact JWS.' },
   { name: 'VerifyResult', kind: 'record', summary: 'Result of documents().verify: matches, a list of IntegrityMatch (documentId, projectSlug, templateSlug, environment, createdAt, state).' },
@@ -290,6 +248,13 @@ function sourceFile(surface: SurfaceMap, type: string): string {
   return join(REPO_ROOT, file);
 }
 
+// The codes the contract gives the route (`POST /v1/render`), sorted.
+function routeErrors(contract: Contract, route: string): string[] {
+  const codes = contract.errors.filter((e) => `${e.method} ${e.route}` === route).map((e) => e.code);
+  if (codes.length === 0) throw new Error(`extractor: the contract lists no error for ${route}`);
+  return [...new Set(codes)].sort();
+}
+
 function buildMethods(contract: Contract, surface: SurfaceMap): Method[] {
   const renderInput = javaRecord(readJava(sourceFile(surface, 'RenderInput')), 'RenderInput');
   return Object.entries(ENTRIES).map(([name, entry]) => {
@@ -301,6 +266,11 @@ function buildMethods(contract: Contract, surface: SurfaceMap): Method[] {
     if (!method) throw new Error(`extractor: no documented Java method for ${name}`);
     const args = method.args.map((a) => `${a.type} ${a.name}`).join(', ');
     const census = contract.sdkMethods.find((m) => m.method === name);
+    // renderToFile is render().pdfStream, then a copy.
+    const { route } = census ?? contract.sdkMethods.find((m) => m.method === 'render.pdfStream')!;
+    const apiErrors = routeErrors(contract, route).filter(
+      (code) => !takesInput(method) || !NOT_WITH_RENDER_INPUT.includes(code),
+    );
     return {
       ...entry,
       slug: name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace('.', '-').toLowerCase(),
@@ -308,6 +278,7 @@ function buildMethods(contract: Contract, surface: SurfaceMap): Method[] {
       signature: `${method.returnType} ${method.name}(${args})`,
       params: paramRows(method, census, surface, renderInput),
       takesInput: census !== undefined && takesInput(method),
+      errorCodes: [...apiErrors, ...entry.sdkErrors],
     };
   });
 }
