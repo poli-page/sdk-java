@@ -180,11 +180,11 @@ class DocsCoverageTest {
       textBlock =
           """
           503,429,0,200 | 0 | 4
-          503,503,503,503 | 1 | 4
+          503,503,503,503,503,503,503 | 1 | 7
           404 | 1 | 1
           """)
-  void the_contract_download_is_retried_like_the_workflows_curl(
-      String answers, int exit, int requests, @TempDir Path dir) throws Exception {
+  void the_contract_download_is_retried(String answers, int exit, int requests, @TempDir Path dir)
+      throws Exception {
     Path root = copyOfTheInputs(dir);
     // Replaces fetch and the waits between the tries; the answer 0 is a dropped connection.
     Path stub =

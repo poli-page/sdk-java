@@ -60,19 +60,21 @@ final class ContractRepo {
     return directory;
   }
 
-  // Like the workflows' `curl --retry 3`: a network error, a 429 or a 5xx is tried again.
+  // A network error, a 429 or a 5xx is tried again for about a minute, as in the workflows.
+  private static final int RETRIES = 6;
+
   private static byte[] download(HttpClient http, URI uri) throws Exception {
     HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(30)).build();
     for (int retry = 0; ; retry++) {
       try {
         HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
         int status = response.statusCode();
-        if (retry == 3 || (status != 429 && status < 500)) {
+        if (retry == RETRIES || (status != 429 && status < 500)) {
           assertThat(status).as("GET %s", uri).isEqualTo(200);
           return response.body();
         }
       } catch (IOException e) {
-        if (retry == 3) {
+        if (retry == RETRIES) {
           throw e;
         }
       }

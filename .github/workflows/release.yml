@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.resolve.outputs.version }}
-      japicmp_skip: ${{ steps.baseline.outputs.japicmp_skip }}
+      japicmp_args: ${{ steps.baseline.outputs.japicmp_args }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -71,23 +71,34 @@ jobs:
       - name: Pinned API contract matches the tag's major.minor
         run: ./scripts/check-contract-version.sh "${GITHUB_REF_NAME}"
 
-      # japicmp diffs the public API against the latest release on Central.
-      # Before the first release there is nothing to diff against, so skip it
-      # only while page.poli:sdk has no metadata on Central.
+      # japicmp diffs the public API against the latest release on Central, named
+      # here: Maven's RELEASE also matches a build of this commit in a cached
+      # ~/.m2, and would compare the release with itself. Before the first release
+      # there is nothing to diff against, so skip it only while page.poli:sdk has
+      # no metadata on Central.
       - name: Detect japicmp baseline on Central
         id: baseline
         run: |
           set -euo pipefail
-          CODE="$(curl -sS -o /dev/null -w '%{http_code}' \
+          CODE="$(curl -sS -o "$RUNNER_TEMP/maven-metadata.xml" -w '%{http_code}' \
             https://repo1.maven.org/maven2/page/poli/sdk/maven-metadata.xml)"
           case "$CODE" in
-            200) echo "japicmp_skip=false" >> "$GITHUB_OUTPUT"
-                 echo "Baseline found on Central — japicmp runs." ;;
-            404) echo "japicmp_skip=true" >> "$GITHUB_OUTPUT"
-                 echo "No release on Central yet — japicmp skipped (first release)." ;;
+            200) ;;
+            404) echo "japicmp_args=-Djapicmp.skip=true" >> "$GITHUB_OUTPUT"
+                 echo "No release on Central yet: japicmp skipped (first release)."
+                 exit 0 ;;
             *)   echo "::error::Unexpected HTTP $CODE from repo1.maven.org." >&2
                  exit 1 ;;
           esac
+          # The highest stable release below this one, which Central already has on a re-run.
+          VER="${{ steps.resolve.outputs.version }}"
+          BASELINE="$(
+            { sed -n 's:.*<version>\([0-9]*\.[0-9]*\.[0-9]*\)</version>.*:\1:p' "$RUNNER_TEMP/maven-metadata.xml"; echo "$VER"; } |
+              sort -u -V | awk -v ver="$VER" '$0 == ver { print previous; exit } { previous = $0 }'
+          )"
+          [ -n "$BASELINE" ] || { echo "::error::Central has no release below $VER to compare with." >&2; exit 1; }
+          echo "japicmp_args=-Djapicmp.baseline=$BASELINE" >> "$GITHUB_OUTPUT"
+          echo "japicmp compares with $BASELINE."
 
       - run: ./mvnw -B spotless:check
 
@@ -99,7 +110,7 @@ jobs:
         run: |
           sha=$(sed -n '1s/^\([0-9a-f]\{40\}\) v[0-9][0-9A-Za-z.-]*$/\1/p' api-contract.pin)
           [ -n "$sha" ] || { echo "::error file=api-contract.pin::the first line must be '<40-hex commit> vX.Y.Z'"; exit 1; }
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/poli-page-contract.json" "https://raw.githubusercontent.com/poli-page/api-contract/$sha/contract.json"
+          curl -fsSL --retry 12 --retry-delay 5 --retry-max-time 90 -o "$RUNNER_TEMP/poli-page-contract.json" "https://raw.githubusercontent.com/poli-page/api-contract/$sha/contract.json"
           echo "path=$RUNNER_TEMP/poli-page-contract.json" >> "$GITHUB_OUTPUT"
 
       - name: Test + verify
@@ -112,7 +123,7 @@ jobs:
       - name: Release profile build (unsigned)
         run: |
           ./mvnw -B -P release -Dgpg.skip -DskipTests \
-            -Djapicmp.skip=${{ steps.baseline.outputs.japicmp_skip }} verify
+            ${{ steps.baseline.outputs.japicmp_args }} verify
 
   publish:
     name: publish
@@ -170,7 +181,7 @@ jobs:
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
           ./mvnw -B -P release -DskipTests \
-            -Djapicmp.skip=${{ needs.verify.outputs.japicmp_skip }} \
+            ${{ needs.verify.outputs.japicmp_args }} \
             -Dcentral.autoPublish=true \
             -Dcentral.waitUntil=published \
             deploy

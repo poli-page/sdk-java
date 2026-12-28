@@ -152,7 +152,7 @@ public final class PoliPageErrorCode {
    */
   public static final String DOCUMENT_NOT_FOUND = "DOCUMENT_NOT_FOUND";
 
-  /** HTTP 410. The document was deleted, or is a {@code sandbox} document older than 30 days. */
+  /** HTTP 410. The document was deleted, or is a {@code sandbox} document that has expired. */
   public static final String DOCUMENT_GONE = "DOCUMENT_GONE";
 
   // -- Validation -------------------------------------------------------

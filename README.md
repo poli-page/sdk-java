@@ -192,7 +192,7 @@ The API resolves the environment from the key and renders the project's copy pub
 | `live` (every org, deletable on Pro+) | `pp_live_…`    | no        | yes     |
 | created on Pro+ (e.g. `staging`)      | `pp_staging_…` | no        | yes     |
 
-"Counted" means the render counts toward the organization's monthly PDF quota. `sandbox` renders are watermarked, are not counted, and their documents expire 30 days after creation. There is no watermark option: a template that wants a watermark outside `sandbox` uses the `poli-watermark` class.
+"Counted" means the render counts toward the organization's monthly PDF quota. `sandbox` renders are watermarked, are not counted, and their documents expire at most 7 days after creation. There is no watermark option: a template that wants a watermark outside `sandbox` uses the `poli-watermark` class.
 
 Standard and service keys share this one format. Pass the key with `PoliPageClient.builder().apiKey(...)`; the samples read it from the `POLI_PAGE_API_KEY` environment variable. Every key hits the same endpoint, `https://api.poli.page` by default or whatever you pass as `baseUrl` (see [Configuration](#configuration)). The SDK passes the key through as a Bearer token and only checks that it is not blank.
 

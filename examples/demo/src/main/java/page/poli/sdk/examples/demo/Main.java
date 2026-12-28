@@ -300,7 +300,7 @@ public final class Main {
             + Console.cyan("pp_sandbox_…")
             + ") to talk");
     Console.println("   to the Poli Page API. Sandbox renders are watermarked, never count");
-    Console.println("   toward your quota, and their documents expire after 30 days.");
+    Console.println("   toward your quota, and their documents expire within 7 days.");
     Console.println(
         "   Use a fresh organization: the demo renders its " + Console.cyan("getting-started"));
     Console.println(

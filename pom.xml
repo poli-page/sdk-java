@@ -280,6 +280,8 @@
       <id>release</id>
       <properties>
         <japicmp.skip>false</japicmp.skip>
+        <!-- RELEASE also matches a build installed in ~/.m2: release.yml names the version on Central. -->
+        <japicmp.baseline>RELEASE</japicmp.baseline>
       </properties>
       <build>
         <plugins>
@@ -367,7 +369,7 @@
                 <dependency>
                   <groupId>page.poli</groupId>
                   <artifactId>sdk</artifactId>
-                  <version>RELEASE</version>
+                  <version>${japicmp.baseline}</version>
                 </dependency>
               </oldVersion>
               <parameter>
