@@ -62,7 +62,9 @@ class PoliPageErrorCodeTest {
           // Declared by the shared contract (contract v0.29.0).
           "ENVIRONMENT_NOT_FOUND",
           "STORAGE_ERROR",
-          "TEMPLATE_HTML_MISSING");
+          "TEMPLATE_HTML_MISSING",
+          // Declared by the shared contract (contract v0.31.0).
+          "UNSUPPORTED_FEATURE");
 
   private static final List<String> SDK_CODES =
       List.of(
@@ -90,7 +92,7 @@ class PoliPageErrorCodeTest {
 
   @Test
   void known_codes_are_exactly_the_api_codes_plus_the_sdk_codes() throws Exception {
-    assertThat(API_CODES).hasSize(43).doesNotHaveDuplicates();
+    assertThat(API_CODES).hasSize(44).doesNotHaveDuplicates();
 
     List<String> expected = new ArrayList<>(API_CODES);
     expected.addAll(SDK_CODES);

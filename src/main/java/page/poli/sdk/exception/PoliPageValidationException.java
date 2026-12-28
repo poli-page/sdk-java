@@ -7,7 +7,8 @@ import org.jspecify.annotations.Nullable;
  * VALIDATION_ERROR}, {@code MISSING_DATA}, {@code MISSING_TEMPLATE_SLUG}, {@code
  * PROJECT_REQUIRED_FOR_DOCUMENT}, {@code ENVIRONMENT_MISMATCH}, {@code EMPTY_DOCUMENT}, {@code
  * TEMPLATE_ERROR}, {@code TEMPLATE_UNSAFE} (the template, a partial or an SVG asset holds script or
- * another injection attempt; the message names it).
+ * another injection attempt; the message names it), {@code UNSUPPORTED_FEATURE} (422: the document
+ * uses something the renderer does not support; the message names it).
  *
  * <p>Not retryable — fix the input and try again.
  */

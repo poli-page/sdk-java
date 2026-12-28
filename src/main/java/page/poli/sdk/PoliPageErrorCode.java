@@ -199,6 +199,12 @@ public final class PoliPageErrorCode {
    */
   public static final String DOCUMENT_TOO_LARGE = "DOCUMENT_TOO_LARGE";
 
+  /**
+   * HTTP 422. The document uses something the renderer does not support; the message names it. Not
+   * retried.
+   */
+  public static final String UNSUPPORTED_FEATURE = "UNSUPPORTED_FEATURE";
+
   // -- Rate / quota -----------------------------------------------------
 
   /**

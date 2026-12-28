@@ -56,6 +56,7 @@ Returned by the Poli Page API. Uppercase, SCREAMING_SNAKE_CASE. The SDK forwards
   { code: 'MISSING_DATA', when: 'The request body lacks a required `data` field.', recovery: 'Pass `data(Map.of())` (or with values) on every render call.' },
   { code: 'TEMPLATE_ERROR', when: 'The rendering engine rejected the template or its data (HTTP 400).', recovery: 'Read the message for the failing part of the template.' },
   { code: 'TEMPLATE_UNSAFE', when: 'The template, a partial or an SVG asset holds an injection attempt (HTTP 400); the message names it.', recovery: 'Not retried. Remove the unsafe content and publish again.' },
+  { code: 'UNSUPPORTED_FEATURE', when: 'The document uses something the renderer does not support (HTTP 422); the message names it.', recovery: 'Not retried. Change the document so that it no longer uses what the message names.' },
   { code: 'QUOTA_EXCEEDED', when: 'The organization\'s monthly quota is reached (HTTP 429).', recovery: 'Not retried: it lasts until the monthly reset. Upgrade the plan for more renders.' },
   { code: 'OVERAGE_CAP_EXCEEDED', when: 'The organization reached its overage cap (HTTP 429).', recovery: 'Not retried: it lasts until the monthly reset. Raise the cap in the dashboard.' },
   { code: 'STORAGE_ACCESS_DENIED', when: 'The organization\'s own storage bucket refuses access (HTTP 502).', recovery: 'Not retried: restore the bucket role, then call again.' },
