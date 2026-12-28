@@ -46,6 +46,21 @@ class VersionTest {
         .isGreaterThanOrEqualTo(after);
   }
 
+  // RELEASING.md: check-contract-version.sh refuses a release whose major.minor differs.
+  @Test
+  void theNextReleaseHasThePinnedContractsMajorMinor() {
+    String pin = DocsSnippets.read(Path.of("api-contract.pin")).lines().findFirst().orElseThrow();
+    String contract = pin.substring(pin.indexOf(" v") + 2);
+
+    assertThat(majorMinor(Releases.pomVersion()))
+        .as("pom %s, pinned contract v%s", Releases.pomVersion(), contract)
+        .isEqualTo(majorMinor(contract));
+  }
+
+  private static String majorMinor(String version) {
+    return version.substring(0, version.indexOf('.', version.indexOf('.') + 1));
+  }
+
   @Test
   void theDemoRunsTheSdkOfThisCommit() {
     assertThat(DocsSnippets.read(Path.of("examples", "demo", "pom.xml")))

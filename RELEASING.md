@@ -14,6 +14,10 @@ contract version pinned in `.github/workflows/`; run
 
 `main` carries the version of the next release, in `pom.xml` and
 `internal/Version.java`, so that a build of any commit installs under it.
+Its major.minor is always the one of the contract in `api-contract.pin`: a PR
+that pins a new contract minor also sets the version in `pom.xml`,
+`internal/Version.java`, `examples/demo/pom.xml` and the `[Unreleased]` entry
+of `CHANGELOG.md`. `VersionTest` fails otherwise.
 
 A release that removes a public symbol of the last one needs a major bump (a
 minor bump while on `0.x`): the version check above refuses it otherwise. The
