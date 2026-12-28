@@ -147,7 +147,8 @@ are immutable — a version can never be deleted or replaced.
    sync can take 10–30 minutes after PUBLISHED).
 10. Before the next change that the changelog lists, set `pom.xml`,
     `internal/Version.java` and `examples/demo/pom.xml` to the next version
-    (see [RELEASING.md](RELEASING.md#versions)). `VersionTest` fails on an
+    (see [RELEASING.md](RELEASING.md#versions)): its major.minor stays the
+    pinned API contract's. `VersionTest` fails on another one, and on an
     `[Unreleased]` entry under a released version.
 
 The Central user token and the GPG key live as environment secrets on
