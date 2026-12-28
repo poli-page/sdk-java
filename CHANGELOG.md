@@ -48,8 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI, the integration tests and the Release workflow run the API contract
   v0.31.0. The contract adds the code `UNSUPPORTED_FEATURE`, on a render, a
   preview and `documents().thumbnails`.
-- `main` carries the version of the next release, 0.29.0: `./mvnw install` at a
-  commit puts `page.poli:sdk:0.29.0` in your local Maven repository, and the
+- `main` carries the version of the next release, 0.31.0: `./mvnw install` at a
+  commit puts `page.poli:sdk:0.31.0` in your local Maven repository, and the
   `User-Agent` header names that version.
 - `scripts/check-contract-version.sh`, which the Release workflow runs, also
   refuses a release that removes a public symbol of the last one without a
