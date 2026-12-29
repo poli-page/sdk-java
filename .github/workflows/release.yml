@@ -125,9 +125,38 @@ jobs:
           ./mvnw -B -P release -Dgpg.skip -DskipTests \
             ${{ steps.baseline.outputs.japicmp_args }} verify
 
+  # The docs site as docs.yml builds it once this workflow succeeds: a tag whose docs do not
+  # build would ship without them, and the site would keep the previous release's.
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The Java extractor (scripts/extract-api/main.ts) does not actually
+      # invoke javadoc — it reads pom.xml for the version and emits MDX from
+      # a hand-maintained method list plus the runnable examples/ files. We
+      # still set up Java so a future Doclet- or JavaParser-based extractor
+      # can be dropped in without a workflow change.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install docs deps
+        working-directory: docs
+        run: npm ci
+      - name: Build docs site (extract + astro build)
+        working-directory: docs
+        run: npm run build
+      - name: Verify index exists
+        run: test -s docs/dist/index.html
+
   publish:
     name: publish
-    needs: verify
+    needs: [verify, docs]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Manual-approval gate: `maven-central-release` has a required reviewer
