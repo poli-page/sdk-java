@@ -89,7 +89,7 @@ import page.poli.sdk.model.ThumbnailOptions;
 class ContractTest {
 
   /** The contract.json layout this file reads (README of poli-page/api-contract). */
-  private static final int FORMAT_VERSION = 4;
+  private static final int FORMAT_VERSION = 6;
 
   /** This SDK's name in {@code policy.cancellationSdks}. */
   private static final String SDK_NAME = "java";
@@ -137,7 +137,8 @@ class ContractTest {
           "deleteAfter",
           "storage",
           "presignedPdfUrl",
-          "expiresAt");
+          "expiresAt",
+          "diagnostics");
 
   private static final Set<String> CASE_FIELDS =
       Set.of(
@@ -430,13 +431,17 @@ class ContractTest {
     Outcome outcome;
     PoliPageClient client;
     try {
+      PoliPageClient.Builder builder =
+          PoliPageClient.builder().apiKey(apiKey).baseUrl(URI.create(origin));
+      // A case without options leaves the client's own defaults in place.
+      if (c.has("options")) {
+        builder
+            .maxRetries(options.path("maxRetries").asInt())
+            .retryDelay(Duration.ofMillis(options.path("retryDelayMs").asLong()))
+            .requestTimeout(Duration.ofMillis(options.path("timeoutMs").asLong()));
+      }
       client =
-          PoliPageClient.builder()
-              .apiKey(apiKey)
-              .baseUrl(URI.create(origin))
-              .maxRetries(options.path("maxRetries").asInt())
-              .retryDelay(Duration.ofMillis(options.path("retryDelayMs").asLong()))
-              .requestTimeout(Duration.ofMillis(options.path("timeoutMs").asLong()))
+          builder
               .onRequest((RequestEvent e) -> events.add(new Event("request", e.attempt(), 0)))
               .onRetry(
                   (RetryEvent e) -> {
@@ -1100,6 +1105,9 @@ class ContractTest {
         item.put("idempotencyKey", "changed: " + firstKey + " then " + key);
       }
 
+      if (want.has("headers")) {
+        item.set("headers", describeHeaders(request, want.get("headers")));
+      }
       if (want.has("json")) {
         try {
           item.set("json", JSON.readTree(request.body()));
@@ -1122,6 +1130,30 @@ class ContractTest {
         }
       }
       out.add(item);
+    }
+    return out;
+  }
+
+  /**
+   * The expected headers: each keeps its regular expression when the recorded value matches it,
+   * else it shows that value. {@code User-Agent} must also name this SDK, since the contract's
+   * expression accepts any.
+   */
+  private static JsonNode describeHeaders(MockServer.Recorded request, JsonNode expected) {
+    ObjectNode out = NODES.objectNode();
+    for (Map.Entry<String, JsonNode> header : expected.properties()) {
+      String name = header.getKey();
+      String value = request.header(name);
+      boolean matches =
+          value != null
+              && Pattern.compile(header.getValue().asText()).matcher(value).find()
+              && (!name.equalsIgnoreCase("User-Agent")
+                  || value.startsWith("poli-page-sdk-" + SDK_NAME + "/"));
+      if (matches) {
+        out.set(name, header.getValue());
+      } else {
+        out.put(name, value == null ? "absent" : value);
+      }
     }
     return out;
   }

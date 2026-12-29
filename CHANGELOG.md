@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** `ThumbnailOptions.idempotencyKey()`, the builder's
+  `idempotencyKey(...)` and the constructor's fifth argument. In the API
+  contract only the render methods take an idempotency key.
+  `documents().thumbnails` still sends a generated `Idempotency-Key`, the same
+  on every retry of a call. See [MIGRATION.md](MIGRATION.md).
+
 ### Added
 
 - `DocumentDescriptor.diagnostics()`: what a render did without failing (a
@@ -46,10 +54,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - CI, the integration tests and the Release workflow run the API contract
+  v0.32.0-dev.7 (format 6). It adds the diagnostic kind `missing-character`,
+  which `diagnostics()` returns unchanged, and cases that check the request
+  headers and a client built with no retry or timeout options. The SDK passes
+  it with no change to how it calls the API.
+- CI, the integration tests and the Release workflow run the API contract
   v0.31.0. The contract adds the code `UNSUPPORTED_FEATURE`, on a render, a
   preview and `documents().thumbnails`.
-- `main` carries the version of the next release, 0.31.0: `./mvnw install` at a
-  commit puts `page.poli:sdk:0.31.0` in your local Maven repository, and the
+- `main` carries the version of the next release, 0.32.0: `./mvnw install` at a
+  commit puts `page.poli:sdk:0.32.0` in your local Maven repository, and the
   `User-Agent` header names that version.
 - `scripts/check-contract-version.sh`, which the Release workflow runs, also
   refuses a release that removes a public symbol of the last one without a

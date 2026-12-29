@@ -16,7 +16,6 @@ class ThumbnailOptionsTest {
     assertThat(o.format()).isNull();
     assertThat(o.quality()).isNull();
     assertThat(o.pages()).isNull();
-    assertThat(o.idempotencyKey()).isNull();
   }
 
   @Test
@@ -39,7 +38,7 @@ class ThumbnailOptionsTest {
   void no_client_side_bounds_check() {
     // The API owns the bounds (width 50–2000, quality 1–100 for jpeg only) and answers
     // 400 VALIDATION_ERROR; the SDK forwards whatever the caller sets.
-    ThumbnailOptions o = new ThumbnailOptions(0, ThumbnailFormat.PNG, 500, List.of(0, -1), null);
+    ThumbnailOptions o = new ThumbnailOptions(0, ThumbnailFormat.PNG, 500, List.of(0, -1));
     assertThat(o.width()).isZero();
     assertThat(o.quality()).isEqualTo(500);
     assertThat(o.pages()).containsExactly(0, -1);

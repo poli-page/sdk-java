@@ -1,6 +1,7 @@
 {
   "sdk": "java",
   "files": [
+    "src/main/java/page/poli/sdk/PoliPageClient.java",
     "src/main/java/page/poli/sdk/Render.java",
     "src/main/java/page/poli/sdk/RenderAsync.java",
     "src/main/java/page/poli/sdk/Documents.java",
@@ -14,6 +15,15 @@
     "render": ["Render", "RenderAsync"],
     "documents": ["Documents", "DocumentsAsync"],
     "auth": ["Auth", "AuthAsync"]
+  },
+  "client": ["PoliPageClient"],
+  "clientMembers": {
+    "builder": "builds the client",
+    "renderAsync": "the async facade of the render namespace",
+    "documentsAsync": "the async facade of the documents namespace",
+    "authAsync": "the async facade of the auth namespace",
+    "renderToFile": "writes a rendered PDF to a file, a helper the contract does not list",
+    "renderToFileAsync": "the async form of renderToFile"
   },
   "codes": ["src/main/java/page/poli/sdk/PoliPageErrorCode.java"],
   "params": { "ThumbnailOptions": "thumbnails" },

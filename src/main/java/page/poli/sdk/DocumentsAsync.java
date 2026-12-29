@@ -68,7 +68,7 @@ public final class DocumentsAsync {
     return calls
         .futures()
         .map(
-            calls.postAsync(path, Documents.thumbnailsWireBody(options), options.idempotencyKey()),
+            calls.postAsync(path, Documents.thumbnailsWireBody(options), null),
             response -> calls.json(response, path, ThumbnailResponse.class).thumbnails());
   }
 

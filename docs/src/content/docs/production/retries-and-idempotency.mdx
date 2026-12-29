@@ -34,7 +34,7 @@ Every `POST /v1/render`, `POST /v1/preview` and `POST /v1/documents/{id}/thumbna
 
 The API does not deduplicate on this key, and every `POST /v1/render` stores a new document. A retried render can therefore store a second document when the first attempt was stored but its answer was lost: a 5xx raised after the document was stored, a `timeout` that fired while the API was still rendering, a `network_error` after the request reached the API, or a 2xx answer cut mid-body. A `503 PUBLISH_IN_PROGRESS` is raised before any render work, so retrying it never duplicates. If a duplicate document is a problem for you, set `maxRetries(0)` and decide yourself when to render again.
 
-To choose the key yourself, set it on the input: `RenderInput.builder().idempotencyKey("inv-INV-001")` (or `ThumbnailOptions.builder().idempotencyKey(...)`).
+To choose the key yourself, set it on the input: `RenderInput.builder().idempotencyKey("inv-INV-001")`. `documents().thumbnails` takes no key of yours: the SDK sends its own.
 
 ## Observing retries
 
