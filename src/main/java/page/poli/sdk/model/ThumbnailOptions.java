@@ -1,6 +1,5 @@
 package page.poli.sdk.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -20,16 +19,13 @@ import org.jspecify.annotations.Nullable;
  * @param format output format; {@code null} uses the API default ({@link ThumbnailFormat#JPEG})
  * @param quality image quality 1–100, {@code jpeg} only; {@code null} uses the API default
  * @param pages 1-based page numbers to render; {@code null} renders all pages
- * @param idempotencyKey caller-supplied idempotency key; when set, overrides the SDK-generated UUID
- *     sent in the {@code Idempotency-Key} request header — never serialised to the wire body
  */
 @JsonInclude(Include.NON_NULL)
 public record ThumbnailOptions(
     @JsonProperty("width") @Nullable Integer width,
     @JsonProperty("format") @Nullable ThumbnailFormat format,
     @JsonProperty("quality") @Nullable Integer quality,
-    @JsonProperty("pages") @Nullable List<Integer> pages,
-    @JsonIgnore @Nullable String idempotencyKey) {
+    @JsonProperty("pages") @Nullable List<Integer> pages) {
 
   /** Compact constructor: defensive copy of {@code pages}. */
   public ThumbnailOptions {
@@ -54,7 +50,6 @@ public record ThumbnailOptions(
     private @Nullable ThumbnailFormat format;
     private @Nullable Integer quality;
     private @Nullable List<Integer> pages;
-    private @Nullable String idempotencyKey;
 
     private Builder() {}
 
@@ -103,25 +98,12 @@ public record ThumbnailOptions(
     }
 
     /**
-     * Sets a caller-supplied idempotency key. Optional — when omitted, the SDK generates a UUID.
-     * The key is sent in the {@code Idempotency-Key} request header and is never serialised to the
-     * wire body.
-     *
-     * @param idempotencyKey the idempotency key, or {@code null} to let the SDK generate one
-     * @return this builder
-     */
-    public Builder idempotencyKey(@Nullable String idempotencyKey) {
-      this.idempotencyKey = idempotencyKey;
-      return this;
-    }
-
-    /**
      * Produces an immutable {@link ThumbnailOptions}.
      *
      * @return the options record
      */
     public ThumbnailOptions build() {
-      return new ThumbnailOptions(width, format, quality, pages, idempotencyKey);
+      return new ThumbnailOptions(width, format, quality, pages);
     }
   }
 }

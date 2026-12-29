@@ -43,7 +43,7 @@ When you want the PDF to live on Poli Page's servers (for later download, previe
 
 ### What the render did silently
 
-A render can succeed and still clip an element, miss an asset or drop a font. `diagnostics()` lists these as `Diagnostic` records, each with a `kind`, a `message`, and the `elementId` (for `clipped`) or the `path` (for `missing-asset` and `dropped-font`) concerned, `null` otherwise. `kind` is an open set: the SDK returns a value it does not know as the API sends it.
+A render can succeed and still clip an element, miss an asset or drop a font. `diagnostics()` lists these as `Diagnostic` records, each with a `kind`, a `message`, and the `elementId` (for `clipped`) or the `path` (for `missing-asset` and `dropped-font`) concerned, `null` otherwise. The API also reports a `missing-character` kind. `kind` is an open set: the SDK returns a value it does not know as the API sends it.
 
 The list is empty when there is nothing to report. It is `null`, not empty, when the API does not send it, as on `documents().get(id)`: check for `null` before reading it.
 

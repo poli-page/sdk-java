@@ -101,8 +101,7 @@ public final class Documents {
    */
   public List<Thumbnail> thumbnails(String id, ThumbnailOptions options) {
     String path = DOCUMENTS_PATH + encode(id) + "/thumbnails";
-    HttpResponse<byte[]> response =
-        calls.post(path, thumbnailsWireBody(options), options.idempotencyKey());
+    HttpResponse<byte[]> response = calls.post(path, thumbnailsWireBody(options), null);
     return calls.json(response, path, ThumbnailResponse.class).thumbnails();
   }
 

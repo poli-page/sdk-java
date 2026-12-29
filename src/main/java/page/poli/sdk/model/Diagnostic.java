@@ -9,7 +9,8 @@ import org.jspecify.annotations.Nullable;
  * Something a render did without failing, listed in {@link DocumentDescriptor#diagnostics()}.
  *
  * <p>{@link #kind} says what happened ({@code "clipped"}, {@code "missing-asset"}, {@code
- * "dropped-font"}, …). It is an open set: the SDK returns whatever the API sends, unchanged.
+ * "dropped-font"}, {@code "missing-character"}, …). It is an open set: the SDK returns whatever the
+ * API sends, unchanged.
  *
  * @param kind what happened
  * @param message the API's description of it

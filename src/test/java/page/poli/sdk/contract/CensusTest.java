@@ -12,6 +12,8 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import page.poli.sdk.Processes.Result;
 
 /**
@@ -23,8 +25,9 @@ import page.poli.sdk.Processes.Result;
  * environment under {@code target/}. It needs Python 3.9 or later ({@code POLI_PYTHON} names
  * another interpreter than the default), network access and {@code POLI_CONTRACT}.
  *
- * <p>The census reads the render, documents and auth facades. The contract has no namespace for the
- * methods of {@code PoliPageClient} itself, such as {@code renderToFile}: they are not checked.
+ * <p>The census reads the render, documents and auth facades, and {@code PoliPageClient}: each of
+ * its public members is a namespace of the contract, or has a reason in {@code surface.map}'s
+ * {@code clientMembers}.
  */
 class CensusTest {
 
@@ -62,8 +65,13 @@ class CensusTest {
     assertThat(result.exit()).as(result.output()).isZero();
   }
 
-  @Test
-  void a_public_method_the_contract_does_not_have_is_reported(@TempDir Path copy) throws Exception {
+  @ParameterizedTest
+  @CsvSource({
+    "Render.java, Render: extra method render.fakeMethod",
+    "PoliPageClient.java, PoliPageClient: extra client member fakeMethod"
+  })
+  void a_public_method_the_contract_does_not_have_is_reported(
+      String type, String problem, @TempDir Path copy) throws Exception {
     JsonNode surface = new ObjectMapper().readTree(ROOT.resolve("surface.map").toFile());
     List<String> files = new ArrayList<>(List.of("surface.map"));
     surface.get("files").forEach(file -> files.add(file.asText()));
@@ -72,14 +80,17 @@ class CensusTest {
       Files.createDirectories(copy.resolve(file).getParent());
       Files.copy(ROOT.resolve(file), copy.resolve(file));
     }
-    Path render = copy.resolve("src/main/java/page/poli/sdk/Render.java");
-    String source = Files.readString(render);
-    int end = source.lastIndexOf('}');
-    Files.writeString(render, source.substring(0, end) + "public void fakeMethod() {}\n}\n");
+    Path edited = copy.resolve("src/main/java/page/poli/sdk").resolve(type);
+    String source = Files.readString(edited);
+    // Right after the opening brace of the public class, not of a nested one.
+    int start = source.indexOf('{', source.indexOf("\npublic final class ")) + 1;
+    Files.writeString(
+        edited,
+        source.substring(0, start) + "\n  public void fakeMethod() {}\n" + source.substring(start));
 
     Result result = census(copy);
 
-    assertThat(result.output().lines()).contains("Render: extra method render.fakeMethod");
+    assertThat(result.output().lines()).contains(problem);
     assertThat(result.exit()).isEqualTo(1);
   }
 
