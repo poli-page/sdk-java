@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - **Breaking:** `ThumbnailOptions.idempotencyKey()`, the builder's
-  `idempotencyKey(...)` and the constructor's fifth argument. In the API
+  `idempotencyKey(...)` and the constructor's last argument; the constructor is
+  now `(shortSide, width, format, quality, pages)`. In the API
   contract only the render methods take an idempotency key.
   `documents().thumbnails` still sends a generated `Idempotency-Key`, the same
   on every retry of a call. See [MIGRATION.md](MIGRATION.md).
