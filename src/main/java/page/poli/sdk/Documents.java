@@ -74,8 +74,8 @@ public final class Documents {
   }
 
   /**
-   * Request thumbnails of the stored document with the API defaults (400 px wide {@code jpeg},
-   * every page). The request body is {@code {}}.
+   * Request thumbnails of the stored document with the API defaults ({@code jpeg}, 400 px on the
+   * short side, every page). The request body is {@code {}}.
    *
    * @param id the document ID
    * @return list of generated thumbnails
@@ -94,8 +94,8 @@ public final class Documents {
    * none set, the body is {@code {}}.
    *
    * @param id the document ID
-   * @param options optional width, format (jpeg, webp, png), quality (jpeg only) and page filter;
-   *     unset options are not sent
+   * @param options optional short side, format (jpeg, webp, png), quality (jpeg only) and page
+   *     filter; unset options are not sent
    * @return list of generated thumbnails
    * @throws PoliPageException on any non-2xx response after retries, or transport failure
    */
@@ -228,9 +228,11 @@ public final class Documents {
    * Request envelope for the thumbnails call: {@code {"thumbnails": {...}}} when an option is set,
    * {@code {}} otherwise.
    */
+  @SuppressWarnings("deprecation") // width is still sent
   static Map<String, ThumbnailOptions> thumbnailsWireBody(ThumbnailOptions options) {
     boolean anySet =
-        options.width() != null
+        options.shortSide() != null
+            || options.width() != null
             || options.format() != null
             || options.quality() != null
             || options.pages() != null;

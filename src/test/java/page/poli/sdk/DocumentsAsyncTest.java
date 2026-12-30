@@ -115,7 +115,7 @@ class DocumentsAsyncTest {
     List<Thumbnail> result =
         newClient(wm)
             .documentsAsync()
-            .thumbnails(DOC_ID, ThumbnailOptions.builder().width(320).build())
+            .thumbnails(DOC_ID, ThumbnailOptions.builder().shortSide(320).build())
             .join();
 
     assertThat(result).hasSize(1);
@@ -123,7 +123,7 @@ class DocumentsAsyncTest {
 
     verify(
         postRequestedFor(urlEqualTo(DOC_PATH + "/thumbnails"))
-            .withRequestBody(equalToJson("{\"thumbnails\":{\"width\":320}}")));
+            .withRequestBody(equalToJson("{\"thumbnails\":{\"shortSide\":320}}")));
   }
 
   @Test

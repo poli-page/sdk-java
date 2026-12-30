@@ -117,7 +117,7 @@ const ENTRIES: Readonly<Record<string, Entry>> = {
     sdkErrors: CALL_ERRORS,
   },
   'documents.thumbnails': {
-    summary: 'Request page thumbnails of the stored document. Every option is optional; thumbnails(id) uses the API defaults (400 px wide jpeg, every page).',
+    summary: 'Request page thumbnails of the stored document. Every option is optional; thumbnails(id) uses the API defaults (jpeg, 400 px on the short side, every page).',
     returns: '`List<Thumbnail>` — base64-encoded images, one per requested page.',
     sdkErrors: JSON_ERRORS,
   },
@@ -171,7 +171,7 @@ const TYPES = [
   { name: 'DocumentProofResult', kind: 'record', summary: 'Result of documents().proof: proof (DocumentProof, with DocumentProofDocument and DocumentProofHashes) and the same payload signed as a compact JWS.' },
   { name: 'VerifyResult', kind: 'record', summary: 'Result of documents().verify: matches, a list of IntegrityMatch (documentId, projectSlug, templateSlug, environment, createdAt, state).' },
   { name: 'Thumbnail', kind: 'record', summary: 'One page thumbnail: page (1-based), width, height, contentType, base64-encoded data.' },
-  { name: 'ThumbnailOptions', kind: 'record', summary: 'Options for documents().thumbnails. Every option is optional (API defaults: 400 px wide jpeg); quality applies to jpeg only; pages restricts rendering. No client-side bounds check.' },
+  { name: 'ThumbnailOptions', kind: 'record', summary: 'Options for documents().thumbnails. Every option is optional (API defaults: jpeg, 400 px on the short side); quality applies to jpeg only; pages restricts rendering. No client-side bounds check.' },
   { name: 'ThumbnailFormat', kind: 'enum', summary: 'PNG, JPEG or WEBP. Wire form is lowercase.' },
   { name: 'RetryEvent', kind: 'record', summary: 'Event passed to the onRetry hook before each retry sleep. attempt, delay, statusCode, reason.' },
   { name: 'PoliPageErrorCode', kind: 'class', summary: 'String constants for the known API error codes plus SDK-internal codes. The code is an open set: an unknown code reaches you unchanged.' },

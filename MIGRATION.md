@@ -18,11 +18,12 @@ retry of a call, and the API does not deduplicate on it.
 // Before
 ThumbnailOptions.builder().width(320).idempotencyKey("thumb-1").build();
 // After
-ThumbnailOptions.builder().width(320).build();
+ThumbnailOptions.builder().shortSide(320).build();
 ```
 
-Code that calls the constructor drops its last argument:
-`new ThumbnailOptions(width, format, quality, pages)`.
+`width` is the deprecated name of `shortSide` and still works. The constructor's
+arguments are now `(shortSide, width, format, quality, pages)`: prefer the
+builder, which keeps working when an option is added.
 
 ## From 0.11.0 to 0.13.0
 

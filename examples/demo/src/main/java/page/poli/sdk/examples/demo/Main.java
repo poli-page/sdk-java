@@ -160,7 +160,7 @@ public final class Main {
               .documents()
               .thumbnails(
                   documentId,
-                  ThumbnailOptions.builder().width(320).format(ThumbnailFormat.PNG).build());
+                  ThumbnailOptions.builder().shortSide(320).format(ThumbnailFormat.PNG).build());
       Path thumbDir = OUTPUT_DIR.resolve("thumbs");
       Files.createDirectories(thumbDir);
       for (Thumbnail thumb : thumbs) {

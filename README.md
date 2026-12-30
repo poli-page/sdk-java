@@ -148,7 +148,7 @@ byte[] pdf = client.documents().downloadPdf(fresh);
 // 4. Generate thumbnails (Starter+ tier)
 List<Thumbnail> thumbs = client.documents().thumbnails(doc.documentId(),
     ThumbnailOptions.builder()
-        .width(320)
+        .shortSide(320)
         .format(ThumbnailFormat.PNG)
         .build());
 
