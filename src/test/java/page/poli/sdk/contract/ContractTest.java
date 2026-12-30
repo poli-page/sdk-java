@@ -967,6 +967,7 @@ class ContractTest {
     }
   }
 
+  @SuppressWarnings("deprecation") // the contract still sends width
   private static ThumbnailOptions thumbnailOptions(JsonNode args) throws CaseFormatException {
     ThumbnailOptions.Builder options = ThumbnailOptions.builder();
     if (args.size() < 2) {
@@ -975,6 +976,7 @@ class ContractTest {
     for (Map.Entry<String, JsonNode> field : args.get(1).properties()) {
       JsonNode value = field.getValue();
       switch (field.getKey()) {
+        case "shortSide" -> options.shortSide(value.asInt());
         case "width" -> options.width(value.asInt());
         case "format" -> options.format(ThumbnailFormat.fromWire(value.asText()));
         case "quality" -> options.quality(value.asInt());

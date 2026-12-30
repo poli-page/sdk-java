@@ -13,7 +13,7 @@ class Example {
             .build();
 
         ThumbnailOptions options = ThumbnailOptions.builder()
-            .width(480)
+            .shortSide(480)
             .format(ThumbnailFormat.PNG)
             .pages(List.of(1))
             .build();

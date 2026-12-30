@@ -429,7 +429,7 @@ class DocumentsTest {
       List<Thumbnail> result =
           newClient(wm)
               .documents()
-              .thumbnails(DOC_ID, ThumbnailOptions.builder().width(320).build());
+              .thumbnails(DOC_ID, ThumbnailOptions.builder().shortSide(320).build());
 
       assertThat(result).hasSize(2);
       assertThat(result.get(0).page()).isEqualTo(1);
@@ -446,7 +446,7 @@ class DocumentsTest {
           .thumbnails(
               DOC_ID,
               ThumbnailOptions.builder()
-                  .width(320)
+                  .shortSide(320)
                   .format(ThumbnailFormat.JPEG)
                   .quality(80)
                   .pages(List.of(1, 2))
@@ -457,7 +457,7 @@ class DocumentsTest {
               .withRequestBody(
                   equalToJson(
                       "{\"thumbnails\":{"
-                          + "\"width\":320,"
+                          + "\"shortSide\":320,"
                           + "\"format\":\"jpeg\","
                           + "\"quality\":80,"
                           + "\"pages\":[1,2]"
@@ -468,11 +468,13 @@ class DocumentsTest {
     void thumbnails_sends_only_the_set_options(WireMockRuntimeInfo wm) {
       stubThumbnailsOk();
 
-      newClient(wm).documents().thumbnails(DOC_ID, ThumbnailOptions.builder().width(640).build());
+      newClient(wm)
+          .documents()
+          .thumbnails(DOC_ID, ThumbnailOptions.builder().shortSide(640).build());
 
       verify(
           postRequestedFor(urlEqualTo(THUMB_PATH))
-              .withRequestBody(equalToJson("{\"thumbnails\":{\"width\":640}}")));
+              .withRequestBody(equalToJson("{\"thumbnails\":{\"shortSide\":640}}")));
     }
 
     @Test
@@ -532,7 +534,7 @@ class DocumentsTest {
           .thumbnails(
               DOC_ID,
               ThumbnailOptions.builder()
-                  .width(10)
+                  .shortSide(10)
                   .format(ThumbnailFormat.PNG)
                   .quality(500)
                   .pages(List.of(0))
@@ -542,7 +544,7 @@ class DocumentsTest {
           postRequestedFor(urlEqualTo(THUMB_PATH))
               .withRequestBody(
                   equalToJson(
-                      "{\"thumbnails\":{\"width\":10,\"format\":\"png\","
+                      "{\"thumbnails\":{\"shortSide\":10,\"format\":\"png\","
                           + "\"quality\":500,\"pages\":[0]}}")));
     }
   }

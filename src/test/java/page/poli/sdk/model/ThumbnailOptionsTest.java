@@ -12,7 +12,7 @@ class ThumbnailOptionsTest {
   @Test
   void builder_with_no_option_leaves_every_component_unset() {
     ThumbnailOptions o = ThumbnailOptions.builder().build();
-    assertThat(o.width()).isNull();
+    assertThat(o.shortSide()).isNull();
     assertThat(o.format()).isNull();
     assertThat(o.quality()).isNull();
     assertThat(o.pages()).isNull();
@@ -36,10 +36,10 @@ class ThumbnailOptionsTest {
 
   @Test
   void no_client_side_bounds_check() {
-    // The API owns the bounds (width 50–2000, quality 1–100 for jpeg only) and answers
+    // The API owns the bounds (shortSide 50–2000, quality 1–100 for jpeg only) and answers
     // 400 VALIDATION_ERROR; the SDK forwards whatever the caller sets.
-    ThumbnailOptions o = new ThumbnailOptions(0, ThumbnailFormat.PNG, 500, List.of(0, -1));
-    assertThat(o.width()).isZero();
+    ThumbnailOptions o = new ThumbnailOptions(0, null, ThumbnailFormat.PNG, 500, List.of(0, -1));
+    assertThat(o.shortSide()).isZero();
     assertThat(o.quality()).isEqualTo(500);
     assertThat(o.pages()).containsExactly(0, -1);
   }
@@ -47,7 +47,7 @@ class ThumbnailOptionsTest {
   @Test
   void quality_accepted_when_format_is_JPEG() {
     ThumbnailOptions o =
-        ThumbnailOptions.builder().width(320).format(ThumbnailFormat.JPEG).quality(80).build();
+        ThumbnailOptions.builder().shortSide(320).format(ThumbnailFormat.JPEG).quality(80).build();
     assertThat(o.quality()).isEqualTo(80);
   }
 

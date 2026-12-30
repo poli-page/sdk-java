@@ -85,7 +85,7 @@ class DocsCoverageTest {
           methods/render-pdf.mdx | "name":"project","type":"String","required":true,"description":"the project slug
           methods/render-pdf.mdx | "name":"idempotencyKey","type":"String","required":false
           methods/documents-thumbnails.mdx | List<Thumbnail> thumbnails(String id, ThumbnailOptions options)
-          methods/documents-thumbnails.mdx | "name":"options","type":"ThumbnailOptions","required":false,"description":"optional width, format (jpeg, webp, png), quality (jpeg only)
+          methods/documents-thumbnails.mdx | "name":"options","type":"ThumbnailOptions","required":false,"description":"optional short side, format (jpeg, webp, png), quality (jpeg only)
           methods/documents-verify.mdx | "name":"sha256","type":"String","required":true,"description":"the hash to look up: 64 lowercase hex characters
           methods/render-preview.mdx | DocumentPreviewResult preview(RenderInput input)
           methods/auth-whoami.mdx | Identity whoami()

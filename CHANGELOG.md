@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ThumbnailOptions.shortSide()` and the builder's `shortSide(...)`: the short
+  side of each page in pixels, whatever its orientation. `width` is its
+  deprecated name; the API refuses both together. `shortSide` is the first
+  argument of the constructor.
 - `DocumentDescriptor.diagnostics()`: what a render did without failing (a
   clipped element, a missing asset, a dropped font), as a list of
   `Diagnostic` (`kind`, `message`, and `elementId` or `path`) on the
@@ -54,7 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - CI, the integration tests and the Release workflow run the API contract
-  v0.32.0-dev.11 (format 6). It adds the diagnostic kind `missing-character`,
+  v0.32.0 (format 6). It adds the diagnostic kind `missing-character`,
   which `diagnostics()` returns unchanged, and cases that check the request
   headers and a client built with no retry or timeout options. The SDK passes
   it with no change to how it calls the API.
