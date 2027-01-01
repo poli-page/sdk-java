@@ -4,7 +4,7 @@
 
   <groupId>page.poli</groupId>
   <artifactId>sdk</artifactId>
-  <version>0.32.0</version>
+  <version>0.33.0</version>
   <packaging>jar</packaging>
 
   <name>Poli Page SDK for Java</name>
@@ -385,7 +385,7 @@
                 <!-- Not exported by module-info: free to change in any release. -->
                 <excludes>
                   <exclude>page.poli.sdk.internal</exclude>
-                  <!-- Removed in 0.32.0 (MIGRATION.md): drop these once it is released. -->
+                  <!-- Removed in 0.33.0 (MIGRATION.md): drop these once it is released. -->
                   <exclude>page.poli.sdk.model.ThumbnailOptions#idempotencyKey()</exclude>
                   <exclude>page.poli.sdk.model.ThumbnailOptions#ThumbnailOptions(java.lang.Integer,page.poli.sdk.model.ThumbnailFormat,java.lang.Integer,java.util.List,java.lang.String)</exclude>
                   <exclude>page.poli.sdk.model.ThumbnailOptions$Builder#idempotencyKey(java.lang.String)</exclude>

@@ -6,7 +6,7 @@ This file documents breaking changes between major versions of
 breaking changes ship in major version bumps (in minor bumps while the
 version is `0.x`) and always come with an entry here.
 
-## From 0.19.0 to 0.32.0
+## From 0.19.0 to 0.33.0
 
 ### `ThumbnailOptions` has no `idempotencyKey`
 
