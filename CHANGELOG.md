@@ -59,6 +59,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - CI, the integration tests and the Release workflow run the API contract
+  v0.33.0-dev.3. It adds a case and demo page fields for integration
+  libraries, and checks of their demo app; the SDK does not change.
+- CI, the integration tests and the Release workflow run the API contract
   v0.33.0-dev.2. It adds the diagnostic kinds `ignored-attribute` and
   `ignored-style`, which `diagnostics()` returns unchanged. No method, param or
   error code changes.
